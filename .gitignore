@@ -1,0 +1,18 @@
+# Brief PDF stays local (Incubyte's document); docs/requirements.md is the in-repo source of truth
+docs/brief/
+
+# Local only: interview prep and review bundles for the external reviewer
+notes/
+review/
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets and personal settings
+.env
+CLAUDE.local.md
+.claude/settings.local.json
