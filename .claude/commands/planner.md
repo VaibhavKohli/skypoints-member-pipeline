@@ -28,7 +28,7 @@ Read `AGENTS.md` first.
 | `adr/NNNN-<title>.md` | Context, options, decision, trade-offs. One ADR covers member identity across countries |
 | `dq_rules.md` | `DQ-nn` · description · severity · action (reject / quarantine / standardise / warn) · reason code |
 | `traceability.md` | Deliverable → design section → planned files → test IDs |
-| `backlog.md` | Ordered `T-nnn` cases (Given/When/Then), grouped into roughly 20 to 35 small commits with proposed messages, in this order: scaffold and tooling; source configs and parsing; landing; staging with Age and Stale_Member; validations and quarantine; country routing and latest-record-wins; JSON flatten and join; analytics view; Snowflake SQL deliverables; docs and demo |
+| `backlog.md` | Ordered `T-nnn` cases (Given/When/Then), grouped into roughly 20 to 35 small commits with proposed messages, in this order: scaffold and tooling; source configs and parsing; landing; staging with Age and Stale_Member (shared SQL from here on, ADR-0003); validations and quarantine; country routing and latest-record-wins; JSON flatten and join; analytics views; Snowflake-only SQL and the parity checks; docs and demo. Tag each heading MVP or EXTRA |
 
 ## design.md covers
 Layers and a Mermaid diagram; the single source of truth; member identity and latest-record-wins;

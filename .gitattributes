@@ -1,4 +1,9 @@
-# Sample files stay byte-for-byte as received, CRLF line endings included.
-# -text turns off end-of-line conversion, so Git for Windows (core.autocrlf=true)
-# and Linux CI check out identical bytes. Unlike `binary`, diffs stay readable.
+# Every text file is stored and checked out with LF line endings, on Windows and Linux alike,
+# so expected-output files and anything hashed have the same bytes everywhere.
+* text=auto eol=lf
+
+# Byte-exact data: stored and checked out exactly as committed, never converted.
+# The samples stay as received (CRLF included). The demo deliveries' SHA-256 values are in
+# their control files.
 data/samples/** -text
+data/demo/** -text

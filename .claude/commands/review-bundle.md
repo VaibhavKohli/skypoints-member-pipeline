@@ -25,8 +25,9 @@ Sections, in this order, each starting with its name in capitals on its own line
    - Wrap each file in `===== FILE: {path} =====` and `===== END: {path} =====`. Wrap the
      status and the diff the same way, with `git status --short` and `git diff HEAD` as the path.
    - For a binary file, give its size in bytes and its SHA-256 instead of its contents.
-4. CHECKS: run pytest, `ruff check`, `ruff format --check` and mypy (or `make check`), plus
-   `make demo` once it exists. For each, give the command, its exit code and its raw output.
+4. CHECKS: run pytest, `ruff check`, `ruff format --check` and mypy (or `python tasks.py check`),
+   plus `python tasks.py demo` once it exists. For each, give the command, its exit code and its
+   raw output.
    If a tool or its config doesn't exist yet, write `NOT RUN` and why.
 5. REVIEWER: the `reviewer` subagent's findings for this step, verbatim, or `NOT RUN`.
 6. INPUT EVIDENCE (Phases 0 and 1 only; otherwise write "Not applicable"):
