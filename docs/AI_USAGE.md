@@ -116,3 +116,79 @@ and stops for review; and splitting planning from building keeps design decision
   second AI reviewer reviewed the first draft and the revision, and the version before the
   third-review fixes was checked by the second AI reviewer from `/review-bundle phase-s`.
   The owner relayed and approved every finding.
+
+### 2. Requirements and data issues, Phase 0 (2026-12-20)
+- **Step:** Phase 0 · no backlog IDs (the backlog is a Phase 1 output) ·
+  `chore(samples): add the three sample files, byte for byte` (7415bbf), then
+  `chore: cite the brief by page and quote only short phrases` and
+  `docs: add Phase 0 requirements and data-issue register` (not committed yet when this entry
+  was written).
+- **Prompt:** `/planner 0`, after the owner's Phase 0 context message (leads from the earlier
+  exports, and asks 1–8), drafted with the second AI assistant. Key instruction: "Verify each
+  claim yourself. Treat the owner's notes as leads, not facts." Then the second AI reviewer's
+  eight fixes, relayed by the owner: "Apply these fixes, show me the diff, then stop."
+- **Accepted:**
+  - The brief and the three samples, copied from the owner's Downloads folder as exact byte
+    copies. `.gitattributes` was the owner's instruction. The owner's message said
+    "binary (-text)"; the AI pointed out that the two differ (`binary` also turns off diffs)
+    and used `-text`, and the owner committed it in 7415bbf. Before the attribute existed,
+    `git hash-object` showed Git would have converted both CSVs' CRLF line endings.
+  - `docs/requirements.md` and `docs/data_issues.md`: 27 data issues with file, row, column and
+    value evidence, 23 draft DQ rules, 16 working decisions (A1–A16) and five questions we
+    would ask.
+  - Corrections to the owner's leads, which were drafted with the second AI assistant. Two
+    leads were corrected: the brief's JSON isn't cut off (the PDF only wraps its lines, and it
+    parses), and the AUS dates are Excel serial numbers with a display format, not ISO text.
+    One was qualified: the flat file's DOB `03051985` could be MMDDYYYY or DDMMYYYY.
+  - Findings beyond the leads: State codes (DI-11), an orphan redemption in a samples-only demo
+    (DI-13), no recency signal (DI-19), IDs stored as numbers (DI-24), and `strptime` silently
+    reading `1052022` as 5 October (DI-25).
+  - AI proposed, owner approved: paraphrasing the brief with page references instead of quoting
+    it at length, a deviation from `/planner` flagged in Phase 0. The second AI reviewer endorsed
+    it and asked for the rule change (fix 7).
+  - AI proposed, owner approved, beyond the reviewer's fixes:
+    - the extra policy cases (known fix, missing mandatory value, parsed but impossible) and the
+      sentence on file, key, reference and run checks;
+    - the Country exception;
+    - the Proposal label and its definition, including §6's demo line;
+    - the DI-06 padding note;
+    - the `/planner` Outputs row;
+    - the §9 retitle and column names;
+    - removing the Q-references and the "asks Incubyte" wording from `data_issues.md`;
+    - the policy-ADR item in `requirements.md` §12.
+  - AI proposed, owner approved: four extra git checks in `/review-bundle phase-0`, on the
+    samples commit, because the bundle's FILES section can't show committed files.
+- **Rejected / corrected:**
+  - The second AI reviewer found fixes 1–7, and the owner approved them. Fix 8 was the owner's
+    decision.
+    1. The action policy contradicted DQ-14. Now a missing optional value warns, a value that
+       can't be parsed or typed is quarantined, and a parsed value outside the known set warns.
+       "Replacing it with NULL would change data silently" was dropped: a counted NULL with the
+       raw value kept in landing isn't silent. Phase 1 records the policy as an ADR, with the
+       alternative it rejects.
+    2. DQ-10 pads only 8-digit formats that start with the month or day. Padding a YYYYMMDD
+       value such as `2010112` would give `02010112`, a date in the year 201.
+    3. A repeated column name in a header rejects the file (`SCHEMA_DUPLICATE_COLUMN`).
+    4. DI-21 gives the stored format code `yyyy\-mm\-dd`, as the AI had noted in the bundle.
+    5. DI-22 notes that `2021-13-13` may be a typo for 2021-12-13. The pipeline still doesn't
+       guess.
+    6. Audit columns are on every landing, staging and target table, and the DQ-05 sentence in
+       `requirements.md` §3.1 is labelled a proposal, not a fact.
+    7. `AGENTS.md` and `/planner` now say to cite the brief by page and quote only short phrases.
+    8. The clarifying questions aren't sent. §10 is "Questions we would ask", and A1–A16 are
+       working decisions, which Phase 3's README lists with how to change each one.
+  - A mistake the deny rule caught: for a Phase 0 diff summary, the AI tried to stage the new
+    files with `git add -N` and undo that with `git reset`. The `git reset` deny in
+    `.claude/settings.json` blocked the whole command, so nothing ran and the index stayed
+    empty. The AI then got the summary without staging.
+- **Verification:**
+  - The copies matched the originals by size and SHA-256, and again with `cmp` at the end.
+    After the owner's commit, `git ls-files --eol` showed both CSVs as `i/crlf w/crlf attr/-text`.
+  - AUS.xlsx was read at XML level with the standard library. Every date was parsed strictly
+    under each candidate format, and the brief's JSON was parsed with `json.loads`.
+  - A consistency script checked IDs, cross-references and table shapes. Before Phase 0
+    stopped, it found DQ-05 cited nowhere in `requirements.md`, which the AI fixed. It passed
+    again after the eight fixes.
+  - No tests or lint exist yet, and the reviewer subagent was not run (docs only).
+  - The owner generated `/review-bundle phase-0` for the second AI reviewer, and relayed and
+    approved its findings.
