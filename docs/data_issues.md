@@ -69,15 +69,15 @@ field to NULL and warn) and why.
 | DI | Evidence | Why it matters | Handling | DQ |
 |---|---|---|---|---|
 | DI-01 | The layout table has 11 positions: 9 is `Post Code` (5, INT), 10 is `Date of Birth`, 11 is `Active Member`. The sample header record has 10 names, ending `Country`, `DOB`, `Is_Active`, with no Post Code. Each of the 5 detail records has 10 values. | Parsing by layout position would read DOB as Post Code and Is_Active as DOB. A feed that adds Post Code later would shift every field after State. | Map fields by header name, never by position. A detail record whose field count differs from the header's: quarantine. A missing optional column (Post Code): warn once per file. | DQ-04, DQ-02 |
-| DI-02 | Layout: Member Name has Key Column `Y`. Member ID has `N`, although it is mandatory and VARCHAR(18). | Names aren't unique identifiers (DI-18), and the JSON joins on `member_id`. The key drives the uniqueness check and latest-record-wins. | decision in ADR-0001 (Phase 1). | DQ-16, DQ-17 |
+| DI-02 | Layout: Member Name has Key Column `Y`. Member ID has `N`, although it is mandatory and VARCHAR(18). | Names aren't unique identifiers (DI-18), and the JSON joins on `member_id`. The key drives the uniqueness check and latest-record-wins. | ADR-0001: Member ID, scoped per source, is the identity key. A repeated Member ID within a file is quarantined (DQ-16); a repeated Member Name, the layout's key column, warns (DQ-27). | DQ-16, DQ-17, DQ-27 |
 | DI-03 | Detail records, Member_Id: `223457`, `223458`, `223459` (6 characters), `22345` (Nora, 5), `2256` (Jacob, 4). | Valid under VARCHAR(18). But storing IDs as numbers on the way (as in DI-06 and DI-24) would strip leading zeros and change them. | IDs stay strings in every layer. Length ≤ 18 is enforced. No fixed length, because the spec gives none. | DQ-15 |
 | DI-04 | Detail records, Country: `USA` (Elena), `IND` (Ravi) and `CAN` (Nora) are ISO 3166-1 alpha-3. `AU` (Jacob) is alpha-2. `PHIL` (Mateo) isn't an ISO code; the Philippines is `PHL`. The staging example repeats them under `County`. | Routing needs one code per country: this file's `AU` and AUS.xlsx's `AUS` must reach the same table. | Standardise through a country reference table. `AU`→`AUS` is an ISO mapping; `PHIL`→`PHL` is a working decision (A7). An unknown or missing code: quarantine, never a default table. | DQ-12, DQ-13 |
 | DI-05 | Detail records: Enrollment_Date `20101012` and Last_Flight_Date `20121013` are YYYYMMDD (`13` can't be a month). DOB is `03051985` in all five rows, which reads as either MMDDYYYY (5 Mar 1985) or DDMMYYYY (3 May 1985). The brief lists YYYYMMDD as a file date format (p.1). | One record uses two date layouts. A wrong DOB order still gives a valid date, so nothing fails, but Age is wrong near birthdays. | The source config sets the date format of each field. DOB is read as MMDDYYYY (working decision A4), like the month-first USA.csv and IND.csv. Unparseable: quarantine. | DQ-09 |
 | DI-06 | Staging example, DOB: `3051985` in all five rows, where the detail records hold `03051985`. `Enroll_Dt` and `Flight_Dt` are still undelimited numbers. | The staging load stored an 8-character date as a number and lost the leading zero. DI-25 shows the same thing in a source file. | Landing columns are VARCHAR, so nothing is lost before typing, and staging types dates as DATE. A test loads `03051985` and expects 1985-03-05. An MMDDYYYY value that arrives already damaged, like this DOB, is padded by DQ-10; a YYYYMMDD value never is. | decision; DQ-10 |
 | DI-07 | Agent_Name is `Sam` in all five detail records. The staging example has `Sam` for Elena and blanks for Ravi, Mateo, Nora and Jacob. | A silent load defect. The row counts still match (5 and 5), so only a column-level check finds it. | Reconcile each mapped column's non-null count from landing to staging, net of counted standardisations. Any other difference fails the run. Row counts are reconciled too. | DQ-23, DQ-22 |
 | DI-08 | Staging example headers: `County` for Country, `FLAG` for Is_Active, and `Mem_Id`, `Enroll_Dt`, `Flight_Dt`, `TIER`. | A county isn't a country, and ad hoc renames break the trail from file to table. | One canonical column mapping per source, fixed in `design.md`. Staging uses its names. | decision |
-| DI-09 | Layout: Post Code is `INT`, length 5. Agent Name is `CHAR` 255. Tier Code, State and Country are `CHAR` 5. | INT drops leading zeros (Darwin's postcode `0800`, Boston ZIP codes such as `02108`). It can't hold Canada's `A1A 1A1` format or India's 6-digit PINs, and CAN and IND are both in the sample. Many databases pad CHAR with blanks. | Stated deviation: Post Code is VARCHAR in every layer, and so are the text columns. No sample has a Post Code value. Snowflake treats CHAR as VARCHAR without padding. VERIFY: `SELECT LENGTH('a'::CHAR(5));` (expect 1). | decision; DQ-15 |
-| DI-10 | Every record starts with a pipe, then `H` or `D`. There is no trailer record, and no record count anywhere in the layout. | A naive split gives an empty first field, and record types must be checked. Without a trailer, a truncated file looks complete. | The parser drops the empty first field and checks the record type; an unknown type is quarantined. The pipeline reconciles its own row counts. `design.md` will recommend a trailer or control file with a count. | DQ-04, DQ-22 |
+| DI-09 | Layout: Post Code is `INT`, length 5. Agent Name is `CHAR` 255. Tier Code, State and Country are `CHAR` 5. | INT drops leading zeros (Darwin's postcode `0800`, Boston ZIP codes such as `02108`). It can't hold Canada's `A1A 1A1` format or India's 6-digit PINs, and CAN and IND are both in the sample. Many databases pad CHAR with blanks. | Stated deviation: Post Code is VARCHAR(10) in every layer (A19), and the text columns are VARCHAR too. No sample has a Post Code value. Snowflake treats CHAR as VARCHAR without padding. VERIFY: `SELECT LENGTH('a'::CHAR(5));` (expect 1). | decision; DQ-15 |
+| DI-10 | Every record starts with a pipe, then `H` or `D`. There is no trailer record, and no record count anywhere in the layout. | A naive split gives an empty first field, and record types must be checked. Without a trailer, a truncated file looks complete. | The parser drops the empty first field and checks the record type; an unknown type is quarantined. Each delivery comes with a control file giving every file's data-record count and SHA-256, which the pipeline checks (DQ-25). In production the source sends it; the demo writes its own (`design.md` §4). The pipeline also reconciles its own row counts (DQ-22). | DQ-04, DQ-22, DQ-25 |
 | DI-11 | Detail records, State: `CA`, `TN`, `NCR`, `ONT`, `VIC`. `ONT` isn't the ISO 3166-2 or Canada Post code for Ontario, which is `ON`. | The conventions are mixed. Nothing in the brief uses State, and it gives no reference list. | Keep as received. Check only that the length is ≤ 5. | decision; DQ-15 |
 
 ### 3.2 Brief: redemption JSON (page 2)
@@ -85,7 +85,7 @@ field to NULL and warn) and why.
 | DI | Evidence | Why it matters | Handling | DQ |
 |---|---|---|---|---|
 | DI-12 | One object: `member_id` `"223457"` (a string), `feed_date` `"20240115"`, and a `redemptions` array of two. Their `txn_id` values are `RX10091` and `RX10092`, `txn_date` `20240110` and `20240113`, `miles_redeemed` `12000` and `5000` (numbers), `status` `COMPLETED` and `PENDING`. There is no country and no member name. | It needs one row per redemption, and its dates are strings. Its only join key is `member_id`, so the join depends on ADR-0001. The brief doesn't say how the file is framed: one array, or one object per line. | Flatten to one row per `txn_id`, with dates parsed strictly as YYYYMMDD. A malformed document, an invalid redemption or a duplicate `txn_id`: quarantine. An unknown status: warn (A14). | DQ-18, DQ-19, DQ-20, DQ-14 |
-| DI-13 | `member_id` `223457` is Elena in the brief's flat file. The sample files have only IDs `1` to `3`. | A demo that loads only the sample files would report every redemption as an orphan. | Orphans warn and are kept, then re-checked on later runs, because a member can arrive after their redemptions. The demo also loads the brief's flat-file example (Phase 1). | DQ-21 |
+| DI-13 | `member_id` `223457` is Elena in the brief's flat file. The sample files have only IDs `1` to `3`. | A demo that loads only the sample files would report every redemption as an orphan. | Orphans warn and are kept, then re-checked on later runs, because a member can arrive after their redemptions. The demo also loads the brief's flat-file example (`design.md` §15). | DQ-21 |
 
 ### 3.3 Sample files: across files
 
@@ -94,9 +94,9 @@ field to NULL and warn) and why.
 | DI-14 | Headers. AUS row 1: `Unique ID`, `Member Name`, `Tier Type`, `Date of Birth`, `Date of Enrollment`, `Date of Flight`. USA line 1: `ID,Name,TierCode,EnrollmentDate,FlightDate`. IND line 1: `ID,Name,DOB,TierCode,EnrollmentDate,Individual or Corporate,Flight Date`. The brief's own header (`Member_Id`, `DOB`, `Is_Active`) also differs from its layout names (Member ID, Date of Birth, Active Member). | The same field has different names and positions (Flight Date, FlightDate, Date of Flight). A renamed or dropped column must be caught before any row is processed. | A source config per file with an explicit column mapping, and a header check per file (§5). | DQ-01, DQ-02, DQ-03 |
 | DI-15 | No sample file has a Country column (headers above). The files are named `AUS`, `USA` and `IND`. | Routing needs a country, and for these files only the file name gives one. The flat file carries the country on every row. | The source config sets the country of a per-country file (A1). The flat file uses its Country column. | decision; DQ-12, DQ-13 |
 | DI-16 | No sample file has Agent Name, State, Post Code or Active Member, nor Country. USA.csv also has no DOB. | These staging columns are empty because of the source, not because rows are bad. USA members can't get an Age. | Each source's config lists the columns it provides, and the rest are NULL in staging. A missing DOB gives Age NULL and one warning per row; DOB is optional (layout row 10: `N`). | DQ-07, DQ-02 |
-| DI-17 | ID `1`: Mike (AUS B2), Sam (USA line 2), Vikas (IND line 2). ID `2`: Jonnathan (AUS B3), John (USA line 3), Rahul (IND line 3). ID `3`: Cristina (AUS B4), Mike (USA line 4), Sameer (IND line 4). | Member ID alone can't identify a member across files: keyed on ID, nine people become three. | decision in ADR-0001, with the ID/name conflict check. | DQ-16, DQ-17 |
-| DI-18 | `Mike` is in AUS B2 (ID 1, `PLT`, enrolled 2022-05-11) and USA line 4 (ID 3, `GLD`, enrolled `12282021`). | Keyed on Member Name (the spec's key column), the two merge, and latest-record-wins removes one from its country table. The different enrolment dates and tiers suggest two people, but the data can't prove it. | decision in ADR-0001; the key uniqueness check. | DQ-16 |
-| DI-19 | The file names `AUS.xlsx`, `USA.csv` and `IND.csv` carry no date or time, and no column says when a row last changed. The brief expects a date and time format for files (p.1) but gives no file name. | Latest-record-wins needs an order, and the samples give none. | decision in ADR-0001. A3: the extraction timestamp (from the file name, or a run parameter for the samples), then file name and row number as a unique tie-breaker. | decision |
+| DI-17 | ID `1`: Mike (AUS B2), Sam (USA line 2), Vikas (IND line 2). ID `2`: Jonnathan (AUS B3), John (USA line 3), Rahul (IND line 3). ID `3`: Cristina (AUS B4), Mike (USA line 4), Sameer (IND line 4). | Member ID alone can't identify a member across files: keyed on ID, nine people become three. | ADR-0001: AUS, USA and IND IDs are scoped to their source (`AUS:1`, `USA:1`), so they never merge. A global ID arriving with a new name warns (DQ-17). | DQ-16, DQ-17 |
+| DI-18 | `Mike` is in AUS B2 (ID 1, `PLT`, enrolled 2022-05-11) and USA line 4 (ID 3, `GLD`, enrolled `12282021`). | Keyed on Member Name (the spec's key column), the two merge, and latest-record-wins removes one from its country table. The different enrolment dates and tiers suggest two people, but the data can't prove it. | ADR-0001: the two Mikes have different keys (`AUS:1`, `USA:3`) and stay in their own country tables. A name repeated within one file warns (DQ-27). | DQ-16, DQ-27 |
+| DI-19 | The file names `AUS.xlsx`, `USA.csv` and `IND.csv` carry no date or time, and no column says when a row last changed. The brief expects a date and time format for files (p.1) but gives no file name. | Latest-record-wins needs an order, and the samples give none. | ADR-0001 (A3): the extraction time from the delivery's control file (UTC), then Last Flight Date (latest first, missing last), then file name and row number. Load order never decides. Records with the same extraction time and different countries are quarantined (DQ-24). | decision; DQ-24 |
 | DI-20 | In USA.csv and IND.csv every line, including the last, ends in `0D 0A` (4 of 4). There is no BOM and no non-ASCII byte. AUS is an .xlsx workbook (a zip). | A reader that splits on LF leaves `\r` on the last field (`FlightDate\r`), so the header check and date parsing fail. Git for Windows would have rewritten the line endings; `.gitattributes` now prevents that. | Each file type gets the reader its config names. CSVs are read with the csv module's newline handling. | decision |
 
 ### 3.4 AUS.xlsx
@@ -202,17 +202,19 @@ expected columns, maps each one to a staging column and marks it mandatory or op
 | Validity: allowed values | Tier `GLD`/`SLV`/`PLT` in all four sources; Country `AU`, `PHIL`; Active Member `A`; IND `I`/`C`; JSON status `COMPLETED`/`PENDING` | DQ-12, DQ-13, DQ-14 |
 | Validity: ranges | Age and Stale_Member need DOB and Last Flight Date on or before `as_of_date` (D2). No sample breaks this. | DQ-11 |
 | Validity: lengths | Spec lengths: ID 18, name 255, codes 5, flag 1. No sample breaks them. | DQ-15 |
-| Uniqueness | The brief asks for key-column uniqueness; `Mike` is in AUS and USA; IDs 1–3 are in every file | DQ-16, DQ-17, DQ-20 |
+| Uniqueness | The brief asks for key-column uniqueness; `Mike` is in AUS and USA; IDs 1–3 are in every file | DQ-16, DQ-17, DQ-20, DQ-24, DQ-27 |
 | Consistency across fields | Enrolment on or before last flight holds in all 8 parseable sample rows and in the brief's 5. DOB before enrolment holds wherever both exist. | none: no evidence of a violation (§8) |
 | Referential integrity | The JSON's `member_id` `223457` exists only in the brief's flat file | DQ-21 |
 | Reconciliation | The staging example lost Agent_Name in 4 of 5 rows; there is no trailer to check counts against | DQ-22, DQ-23 |
+| Delivery completeness | No trailer or count anywhere (DI-10); file names carry no time (DI-19) | DQ-25, DQ-26 |
 | Schema | Three schemas, none matching the spec; the layout has 11 fields and the sample 10 | DQ-01 to DQ-04 |
 | Freshness, volume | Production only; nothing in the samples | a note in `design.md` (Phase 1), no code |
 
 ## 7. Proposed DQ rules (draft)
 
-Phase 1 formalises these in `dq_rules.md`, with severities and test IDs. The numbers are
-stable from here on.
+The Phase 0 draft. [`dq_rules.md`](dq_rules.md) is now the authoritative list. Phase 1 settled
+DQ-16 and DQ-17 (ADR-0001) and added DQ-24 to DQ-27, shown at the end of this table. The
+numbers are stable.
 
 | DQ | Check | Action | Reason codes | From |
 |---|---|---|---|---|
@@ -231,14 +233,18 @@ stable from here on.
 | DQ-13 | The country is missing or not in the reference table | quarantine row | `COUNTRY_UNKNOWN` | DI-04, DI-15 |
 | DQ-14 | A value is outside its allowed set: Tier Code, Active Member, member type, redemption status | warn | `VALUE_NOT_ALLOWED` | DI-12, DI-27, A11, A12 |
 | DQ-15 | A value is longer than its spec length | quarantine row | `LENGTH_EXCEEDED` | DI-03, DI-09, DI-11 |
-| DQ-16 | The key is unique within a file (the key comes from ADR-0001) | quarantine every row that shares the key | `DUPLICATE_KEY` | D5, DI-17, DI-18 |
-| DQ-17 | The same Member ID has a different Member Name in another source | set by ADR-0001 | `IDENTITY_CONFLICT` | DI-02, DI-17 |
+| DQ-16 | Member ID is unique within a file (ADR-0001) | quarantine every row that shares it | `DUPLICATE_KEY` | D5, DI-17, DI-18 |
+| DQ-17 | A global Member ID arrives with a Member Name that its earlier records don't have (ADR-0001) | warn | `IDENTITY_CONFLICT` | DI-02, DI-17 |
 | DQ-18 | A JSON document parses and has `member_id` and a `redemptions` array | quarantine document | `JSON_INVALID` | DI-12 |
 | DQ-19 | A redemption has a `txn_id`, a valid `txn_date` (YYYYMMDD) and an integer `miles_redeemed` | quarantine row | `REDEMPTION_INVALID` | DI-12 |
 | DQ-20 | `txn_id` is unique within a feed | quarantine the duplicates | `DUPLICATE_TXN` | DI-12 |
 | DQ-21 | A redemption's `member_id` matches a conformed member | warn, re-checked on the next run | `ORPHAN_REDEMPTION` | DI-13 |
 | DQ-22 | Row counts reconcile: file to landing to staging plus quarantine, and conformed members to the country tables | reject run | `RECON_ROW_COUNT` | DI-07, DI-10 |
 | DQ-23 | Each mapped column's non-null count reconciles from landing to staging, net of counted standardisations | reject run | `RECON_COLUMN_LOSS` | DI-07 |
+| DQ-24 | Records of one member key with the same extraction time agree on the country (Phase 1) | quarantine all of them; the member's current row becomes the latest record left in staging, or none | `COUNTRY_CONFLICT` | DI-19 |
+| DQ-25 | Every file matches its control-file entry: present, the same SHA-256 and data-record count, none unlisted apart from the control file itself, a valid extraction time (Phase 1) | reject file | `CONTROL_INVALID`, `CONTROL_FILE_MISSING`, `CONTROL_SHA256_MISMATCH`, `CONTROL_ROW_COUNT_MISMATCH`, `FILE_NOT_IN_CONTROL`, `CONTROL_TIMESTAMP_INVALID` | DI-10 |
+| DQ-26 | A path already loaded arrives with a different SHA-256 (Phase 1) | reject file | `FILE_NAME_REUSED` | ADR-0004 |
+| DQ-27 | A Member Name repeats within a file (Phase 1) | warn | `DUPLICATE_NAME` | DI-02, DI-18 |
 
 ## 8. Considered, no rule
 
@@ -251,7 +257,7 @@ stable from here on.
 - **Member ID characters.** Every source uses digits only, but the spec says VARCHAR, so there's
   no digits-only rule.
 - **Exact duplicate rows.** None in the samples. Idempotent re-runs come from the design (the
-  record hash), not from a DQ rule.
+  file registry and keyed merges, ADR-0004), not from a DQ rule.
 
 ## 9. The owner's leads, checked
 

@@ -10,7 +10,8 @@ so it isn't quoted at length.
 **Labels.** **Fact**: stated in the brief or visible in a file. **Assumption**: our reading,
 adopted as a working decision (§9). **Proposal**: a design choice for the owner to approve.
 **Open**: not decided yet; Phase 1 decides it, in an ADR or `design.md`.
-Data issues (`DI-nn`) and proposed rules (`DQ-nn`) are in [`data_issues.md`](data_issues.md).
+Data issues (`DI-nn`) are in [`data_issues.md`](data_issues.md), and the rules (`DQ-nn`) in
+[`dq_rules.md`](dq_rules.md).
 
 ## 1. Problem (brief p.1, p.3)
 
@@ -30,11 +31,11 @@ Numbered as in `AGENTS.md`.
 |---|---|---|---|
 | D1 | DDL for the raw/landing table, the staging table and the per-country target tables, for example in Snowflake. | p.3, item 1 | We add a conformed member table and redemption tables (the layers in `AGENTS.md`). |
 | D2 | Load staging with two derived columns: `Age` from DOB, and `Stale_Member` when days since `Flight_Date` > 90. | p.3, item 2 | §6. |
-| D3 | SQL and/or Python that splits members into per-country tables, applying "latest record wins" when a member has moved countries. Members related to India go to `Table_India`, and so on for each country. | p.3, item 3 and first bullet | §5, §7. Member identity is **Open**: ADR-0001 decides it. |
-| D4 | Flatten the JSON redemption feed into a queryable table, and describe how it joins back to the member profiles. | p.3, item 4 | The JSON's only join key is `member_id` (§3.2), so this depends on ADR-0001. |
+| D3 | SQL and/or Python that splits members into per-country tables, applying "latest record wins" when a member has moved countries. Members related to India go to `Table_India`, and so on for each country. | p.3, item 3 and first bullet | §5, §7. Member identity: ADR-0001. |
+| D4 | Flatten the JSON redemption feed into a queryable table, and describe how it joins back to the member profiles. | p.3, item 4 | The JSON's only join key is `member_id` (§3.2): it joins to global members (ADR-0001, `design.md` §12). |
 | D5 | Validations: mandatory fields, key-column uniqueness, and checks for the kinds of issue visible in the sample data. | p.3, item 5 | `data_issues.md`: mandatory fields DQ-05, key uniqueness DQ-16, sample issues DI-01 to DI-27. |
-| D6 | A live demonstration at interview. | p.3, item 6 | Our choice, not the brief's: `make demo` runs locally on the samples, with no credentials. |
-| D7 | A process designed for billions of records per day across both feeds. | p.3, second bullet | Designed in Phase 1 (`design.md`). |
+| D6 | A live demonstration at interview. | p.3, item 6 | Our choice, not the brief's: `python tasks.py demo` (`make demo` on Linux and macOS) runs locally on the samples, with no credentials (`design.md` §19). |
+| D7 | A process designed for billions of records per day across both feeds. | p.3, second bullet | `design.md` §16. |
 
 ## 3. Inputs
 
@@ -113,8 +114,9 @@ These standards are ours, set in `AGENTS.md`, not the brief's:
 
 ## 5. Member identity and "latest record wins" (D3, D4)
 
-**Open.** ADR-0001 decides this in Phase 1; Q1 is the question we would ask. Until the ADR is
-accepted, there is no latest-record-wins code.
+**Decision (Phase 1, accepted 2026-12-20).** [ADR-0001](adr/0001-member-identity-and-latest-record.md)
+chooses option F below. The flat file's and the JSON's IDs are global (`GLOBAL:223457`), while
+AUS, USA and IND IDs are local to their source (`AUS:1`). Q1 stays the question we would ask.
 
 Evidence:
 - **Fact.** The layout marks Member Name as the key column. Member ID is mandatory but not a key
@@ -149,13 +151,14 @@ Options and their effect on latest-record-wins (LRW):
 | E | A global key from the source system, for example a card number | Not in the data | Detected | Works if the JSON carries the key | Needs data Incubyte hasn't given. |
 | F | Declared per source in config: Member ID where IDs are global (the flat file), source + ID where they are local (the samples) | 9 → 9 | Detected for sources with global IDs | Direct for global IDs | A wrong declaration merges or splits members. |
 
-What "latest" means is also open (A3). The candidates:
-- The file's extraction timestamp, from the file name (the brief's file-name spec). In the
-  samples this would have to be supplied.
-- Last Flight Date. It is optional, so it can be NULL.
-- Load time. Re-runs would not be deterministic: a backfilled old file would win.
+What "latest" means (A3) is decided in ADR-0001: the extraction time first, then Last Flight
+Date, then file name and row number. The candidates considered:
+- The file's extraction timestamp. Chosen as the first key: each delivery's control file
+  supplies it for every file, samples included (ADR-0004).
+- Last Flight Date. It is optional, so it can be NULL. Chosen as the second key, NULLs last.
+- Load time. Rejected: re-runs would not be deterministic, and a backfilled old file would win.
 
-Whichever is chosen, the last tie-breaker must be unique: file name plus row number.
+The last tie-breaker must be unique: file name plus row number.
 
 ## 6. Derived columns (D2) and edge cases for the backlog
 
@@ -195,10 +198,13 @@ Whichever is chosen, the last tie-breaker must be unique: file name plus row num
 **`as_of_date` in practice**
 - **Fact.** Every sample flight date is in 2021 or 2022. As of today (2026-12-20), every sample
   member is stale, and the brief's members (last flight 2012-10-13) always are.
-- **Proposal.** The demo passes an explicit `as_of_date`, chosen in Phase 1. For example, Vikas
-  (IND, last flight 2022-06-15) reaches 90 days on 2022-09-13 and 91 days on 2022-09-14.
-- **Open (Phase 1).** In a scheduled run, `as_of_date` comes from the feed's business date.
-  `design.md` decides how.
+- **Decision (`design.md` §15).** The demo's member deliveries have business dates 2022-09-13
+  and 2022-09-14. Vikas (IND, last flight 2022-06-15) is 90 days out after the first (not
+  stale) and 91 days out after the second (stale), with no new Vikas record.
+- **Decision (ADR-0004).** `as_of_date` is the delivery's business date, from its control file.
+  Staging derives Age and Stale_Member at that date. The conformed and country tables derive
+  them at the feed's latest successfully loaded business date (or at a record's own business
+  date, when that is later), so a member becomes stale with no new record.
 
 ## 7. Routing and target table names (D3)
 
@@ -235,11 +241,11 @@ answer. Phase 3's README lists them, with how to change each one.
 | # | Ambiguity | Evidence | Working decision | Question we would ask |
 |---|---|---|---|---|
 | A1 | What the three sample files are | Not in the brief; named by country | Per-country source extracts; the country comes from the file | Q2 |
-| A2 | Member identity across countries | §5 | None: ADR-0001 decides | Q1 |
-| A3 | What "latest" means | No timestamp anywhere (DI-19) | Extraction timestamp, then file name and row number | Q1 |
+| A2 | Member identity across countries | §5 | Declared per source (ADR-0001): global IDs for the flat file and the JSON, source-scoped IDs for AUS, USA and IND | Q1 |
+| A3 | What "latest" means | No timestamp anywhere (DI-19) | Extraction timestamp from the control file (UTC), then Last Flight Date (latest first, missing last), then file name and row number; never load order (ADR-0001) | Q1 |
 | A4 | DOB order in the flat file | `03051985` could be 5 Mar or 3 May (DI-05) | MMDDYYYY, like USA.csv and IND.csv | Q3 |
 | A5 | 7-digit USA dates | `1052022`, `1152022` (DI-25) | MMDDYYYY with a lost leading zero; pad to 8 digits | Q3 |
-| A6 | Post Code | In the layout but not in the sample (DI-01); INT can't hold real postcodes (DI-09) | Optional; stored as VARCHAR, a stated deviation | none |
+| A6 | Post Code | In the layout but not in the sample (DI-01); INT can't hold real postcodes (DI-09) | Optional; stored as VARCHAR(10), a stated deviation (A18, A19) | none |
 | A7 | Country code set | `AU` and `PHIL` next to alpha-3 codes (DI-04) | Canonical ISO alpha-3; `AU`→`AUS`, `PHIL`→`PHL` | Q4 |
 | A8 | Target table names | `Table_India` (p.3) | `Table_<country name>` | Q4 |
 | A9 | Stale boundary; missing flight date | `> 90` (p.3); the field is optional | Strictly more than 90; NULL when missing | Q5 |
@@ -250,6 +256,10 @@ answer. Phase 3's README lists them, with how to change each one.
 | A14 | JSON framing; `txn_id` | One object shown (DI-12) | One object per line, or an array; `txn_id` is unique per redemption | none |
 | A15 | `Flight_Date` in D2 | Staging example `Flight_Dt` | It means Last Flight Date | none |
 | A16 | Routing of inactive members | The brief gives no filter | Every member is routed | none |
+| A17 | Full snapshots or changes only | The brief says the source sends two feeds every day (p.1), nothing more | Member files are deltas: a member missing from a delivery is unchanged, and nothing is deleted (ADR-0004) | none |
+| A18 | Post Code's header name | The layout calls it Post Code (p.2); the sample header has no such field and joins words with underscores, as in `Member_Name` (DI-01) | `Post_Code`, optional | Q2 |
+| A19 | Post Code's length | The layout says INT, length 5 (p.2); real postcodes don't fit (DI-09) | VARCHAR(10) in every layer; DQ-15 at 10 characters | none |
+| A20 | Time zone of extraction times | The brief gives a date and time format but no zone (p.1); the sources are separate systems (A1) | Control files give ISO 8601 times with an offset (UTC in the demo), compared in UTC | none |
 
 ## 10. Questions we would ask
 
@@ -275,7 +285,7 @@ working decisions in §9 stand in for the answers.
 ## 11. Out of scope
 
 - Freshness and volume-anomaly checks: production only, so they get a short note in `design.md`
-  (Phase 1) and no code.
+  (§23) and no code.
 - Checking State codes against a reference list (DI-11).
 - Real customer data and secrets.
 
@@ -292,3 +302,7 @@ working decisions in §9 stand in for the answers.
 - **ADR, field-value actions:** the policy in `data_issues.md` §2, with the alternative it
   rejects (keep the row, set the field to NULL and warn) and why.
 - **`dq_rules.md`:** formalise DQ-01 to DQ-23, with severities and test IDs.
+
+**Phase 1 outcome.** ADR-0001 to ADR-0004, `design.md`, `dq_rules.md`, `traceability.md` and
+`backlog.md` settle every item above. Phase 1 added the working decisions A17 to A20 (§9). Its
+new questions were decided on 2026-12-20, each as its default (`design.md` §25).
