@@ -192,3 +192,112 @@ and stops for review; and splitting planning from building keeps design decision
   - No tests or lint exist yet, and the reviewer subagent was not run (docs only).
   - The owner generated `/review-bundle phase-0` for the second AI reviewer, and relayed and
     approved its findings.
+
+### 3. Design and backlog, Phase 1 (2026-12-20)
+- **Step:** Phase 1 · no backlog IDs implemented (`backlog.md` plans T-001 to T-080 under 37
+  commit headings) · not committed yet when this entry was written. Proposed commits:
+  - `docs: add phase 1 design, ADRs, DQ rules, traceability and backlog`;
+  - `docs: carry phase 1 decisions into the phase 0 docs`;
+  - `chore: apply the phase 1 workspace edits`.
+- **Prompt:** the owner's Phase 1 context message (items 1 to 11), drafted with the second AI
+  reviewer, then `/planner 1`. Its key
+  instruction: "keep the design lean: deliver D1-D7 end to end first". After that came three
+  rounds from the second AI reviewer, each relayed and approved by the owner:
+  - answers to the AI's pre-flight questions, given before `/planner 1` ran;
+  - a ten-item review of the Phase 1 output;
+  - four adjustments, with "Go. Phase 1 is approved."
+- **Accepted:**
+  - Four ADRs, all accepted on 2026-12-20:
+    - ADR-0001, identity and "latest": option F, where Member IDs are global in the flat file
+      and the JSON, and local in AUS, USA and IND;
+    - ADR-0002, the field-value actions;
+    - ADR-0003, one home for the business logic: shared SQL that runs on DuckDB and Snowflake,
+      and no dbt for now;
+    - ADR-0004, deliveries, the business date, and derived columns over time.
+
+    AI proposed, owner approved, apart from three parts:
+    - the latest-record ordering (ADR-0001) is from the Phase 1 context message, drafted by the
+      second AI reviewer and approved by the owner;
+    - so is the rejected alternative in ADR-0002 (keep the row, NULL the field, warn);
+    - recording the freeze trade-off is from the pre-flight answers.
+  - The other Phase 1 docs:
+    - `design.md` (26 sections);
+    - `dq_rules.md` (DQ-01 to DQ-27; DQ-24 to DQ-27 are new);
+    - `traceability.md`;
+    - `backlog.md` (37 headings tagged MVP or EXTRA, with four red-first cases);
+    - amendments to the Phase 0 docs (A3, DI-10, DI-19, and new working decisions A17 to A20).
+  - Tooling, AI proposed, owner approved: a standard-library `tasks.py` with Makefile aliases;
+    a Python 3.11 floor, with CI on 3.11 and 3.13 plus a Windows job; DuckDB as the only
+    runtime dependency.
+  - The edits outside `docs/`, applied after approval: 40 replacements in `AGENTS.md`, both
+    rules, three commands and `reviewer.md`, plus a new `.gitattributes`. The AI's "lean scope"
+    auto-memory note was replaced by the scope line in `AGENTS.md`.
+  - AI proposed, owner approved, beyond the reviewer's fixes:
+    - O-14: AUS reaches Snowflake as JSON lines in its canonical raw form, written by our
+      tested converter (`xlsx-to-csv` renamed `xlsx-export`);
+    - O-15: two analytics views rather than one;
+    - Snowflake setup split from loading (`sql/10` stages, `sql/11` COPY INTO);
+    - the `Runs in:` header in SQL files;
+    - the `reviewer.md` wording;
+    - a new `AGENTS.md` line: project rules live in the repo, never in auto memory.
+- **Rejected / corrected:**
+  - Auto memory: before Phase 1 the AI saved a "lean scope" note in Claude's auto memory. The
+    owner had it removed, because rules live in the repo.
+  - The pre-flight answers refined the defaults the AI had flagged:
+    - only a delivery that loads cleanly moves the business date, and ADR-0004 records the
+      trade-off;
+    - the repeat-run test asserts zero rows inserted or updated;
+    - each delivery's control file gives every file's row count and SHA-256;
+    - one repo-wide `.gitattributes` line handles line endings.
+  - The ten-item review found real problems in the Phase 1 output:
+    1. Running one case per `/next-tdd-step` would have meant 73 stops for 35 commits. Now a
+       run covers one commit heading, and four cases are red-first.
+    2. Snowflake commits DDL implicitly, so rolling back transaction 2 would undo nothing (a
+       new country's table was created inside it). All DDL now runs in a prepare step, and the
+       transaction files hold DML only, enforced by a lint.
+    3. The lint missed functions both engines run but answer differently: `CONCAT`, `GREATEST`,
+       `LEAST` and `DATE_TRUNC`. DuckDB is now pinned to 2.0.1, not "at least 1.4".
+    4. The kickoff's analytics view was missing: the AI had treated the D4 join view as that
+       view. Added: miles by country, tier and month, and stale members by country.
+    5. ADR-0004's "a staged row never changes" contradicted DQ-24. The exception is now stated
+       and audited.
+    6. A re-run after a rejected run would have duplicated landing rows locally but not on
+       Snowflake. Landing now inserts only missing rows, and typing reads rows by file.
+    7. A record published while the business date is frozen could show negative days since
+       flight, or an Age of -1. Rows now use the later of the two dates.
+    8. AUS's lineage on Snowflake was undefined: its source file, raw form and hash, and the
+       golden quarantine row.
+    9. The Snowflake country DDL first appeared three commits from the end. Headings are now
+       tagged MVP or EXTRA, and the DDL is rendered in C25. The AI's `sql/91` masking policy
+       went back to being a design note, because the owner had asked for notes only.
+    10. Smaller fixes:
+        - §8 said "computed by hand", but a script derived the numbers;
+        - the AI wrongly put Excel serials 1 to 59 inside the 1900 leap-year bug (only 60 is);
+        - added: the 1904 date rule, the control file's exemption from `FILE_NOT_IN_CONTROL`,
+          why `"12000"` is quarantined, and a note on XML feeds;
+        - dropped: `.editorconfig`.
+  - The four adjustments:
+    - they overruled the AI's EXTRA tag on Snowflake loading: COPY INTO with file metadata and
+      LATERAL FLATTEN are MVP;
+    - EXTRA headings are built last;
+    - ADF stays in the O-14 story, as the orchestrator that runs our converter;
+    - the AI's reason for banning TRUNCATE was wrong (Snowflake lists it as DML). It stays
+      banned for the real reason: it deletes a landing table's load metadata.
+  - Caught by the AI's own checks, both fixed before reporting: the edit-list check found that
+    one edit's current text (R2) stopped mid-line, and a first outcome script misread the flat
+    file's field offsets.
+- **Verification:**
+  - Read-only checks:
+    - tool versions on the owner's PC;
+    - `git ls-files --eol`, and a simulation of the new `.gitattributes`: no file needed
+      renormalising;
+    - DuckDB 2.0.1 on PyPI: it requires Python 3.11 or later and ships `cp311` and
+      `cp312-abi3` wheels.
+  - A read-only script derived the demo's expected outcomes from the samples and the brief's
+    values. The second AI reviewer recomputed them independently, and they matched.
+  - A docs consistency script found no problems on its final run: 80 cases, 37 headings, 27
+    rules each with a test, and every reference resolved. An edit check confirmed that all 40
+    edits are applied and that `.gitattributes` matches the approved file.
+  - The owner generated `/review-bundle phase-1` for the second AI reviewer, and relayed and
+    approved its findings.
+  - No code, tests or lint exist yet, and the reviewer subagent was not run (docs only).
