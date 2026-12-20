@@ -1,0 +1,95 @@
+# Traceability
+
+Each deliverable and each data issue mapped to its design, its planned files and its tests.
+- The `T-nnn` cases are in `backlog.md`, and each DQ rule's tests are in `dq_rules.md`.
+- `V-nn` items are Snowflake or DuckDB behaviour to confirm (`design.md` §24).
+- `/next-tdd-step` updates this file when a step changes the files.
+
+## Deliverables
+
+| D | Deliverable | Design | ADR | Planned files | Tests |
+|---|---|---|---|---|---|
+| D1 | DDL for the landing, staging and country tables (Snowflake) | §6, §11, §14 | 0003 | `sql/01_setup.sql`, `sql/02_tables.sql`, `sql/50_country_table_ddl.template.sql`, `sql/51_country_tables_ddl.sql` | T-028, T-062, T-063, T-077, T-079; V-06, V-10 |
+| D2 | Staging with Age and Stale_Member | §7, §8, §10 | 0004 | `src/skypoints/parse.py`, `src/skypoints/candidates.py`, `sql/15_parse_functions.sql`, `sql/20_type_member_candidates.sql`, `sql/31_member_staging.sql`, `sql/40_member_current.sql` | T-004 to T-009, T-035 to T-039, T-057 |
+| D3 | Country tables, latest record wins | §9, §10, §11 | 0001, 0004 | `sql/40_member_current.sql`, `sql/55_country_table_refresh.template.sql`, `sql/56_country_tables_refresh.sql`, `seeds/country.csv`, `seeds/country_alias.csv` | T-053 to T-062, T-064, T-065 |
+| D4 | The JSON flattened, and joined to members | §12 | 0001 | `src/skypoints/readers/json_reader.py`, `src/skypoints/candidates.py`, `sql/21_type_redemption_candidates.sql`, `sql/60_redemption.sql`, `sql/70_analytics_views.sql` | T-022, T-023, T-067 to T-073 |
+| D5 | Validations | §13; `dq_rules.md` | 0002 | `src/skypoints/control.py`, `src/skypoints/header.py`, `src/skypoints/parse.py`, `sql/30_member_dq.sql`, `sql/31_member_staging.sql`, `sql/80_reconciliation.sql`, `sql/81_dq_summary.sql` | every rule's tests in `dq_rules.md`; T-050, T-076 |
+| D6 | Live demo, locally, with no credentials | §15, §18, §19 | 0003 | `tasks.py`, `Makefile`, `src/skypoints/cli.py`, `data/demo/`, `DEMO.md`, `README.md` | T-001, T-024, T-076, T-080 |
+| D7 | Billions of records a day | §16, §17, §20 to §23 | 0003, 0004 | `sql/10_stages_and_formats.sql`, `sql/11_copy_into_landing.sql`, `sql/90_tasks.sql`, `sql/99_trial_runbook.sql` | V-02, V-03, V-07 to V-17 |
+
+## Beyond the brief
+
+| What | Why | Design | Planned files | Tests |
+|---|---|---|---|---|
+| Analytics views: miles by country, tier and month; stale members by country | the kickoff's reporting ask (the job description's analytics share) | §12, §15 | `sql/70_analytics_views.sql` | T-074 to T-076 |
+
+## Non-negotiables (`AGENTS.md`)
+
+| Non-negotiable | Where | Tests |
+|---|---|---|
+| No silent coercion: every bad or missing value gets its rule's action and is counted | ADR-0002, `dq_rules.md`, `design.md` §13 | T-050, T-076 |
+| An injectable `as_of_date`, stored next to Age and Stale_Member | ADR-0004; `design.md` §4, §8, §10 | T-039, T-057 |
+| Idempotent re-runs | ADR-0004; `design.md` §4, §6 | T-030, T-032, T-064, T-066 |
+| Audit columns on every landing, staging and target table | `design.md` §14 | T-028, T-029 |
+| Member IDs stay strings | `design.md` §5, §7 | T-009, T-017 |
+| No latest-record-wins code before the identity ADR | ADR-0001; the gate in `backlog.md` | T-054 |
+| No secrets and no real customer data | `design.md` §21 | none: no credentials exist |
+
+## Data issues
+
+| DI | Handling | Rule or decision | Tests |
+|---|---|---|---|
+| DI-01 | Map by header name; `Post_Code` is optional (A18) | DQ-02, DQ-04 | T-012, T-020, T-021 |
+| DI-02 | Member ID, scoped per source, is the identity key; a repeated name warns (ADR-0001) | DQ-16, DQ-17, DQ-27 | T-048, T-049, T-056 |
+| DI-03 | IDs stay text; length 18 at most | DQ-15 | T-009, T-047 |
+| DI-04 | Country reference table and aliases | DQ-12, DQ-13 | T-045, T-060 |
+| DI-05 | DOB read as `MMDDYYYY` (A4), strictly | DQ-09 | T-005 |
+| DI-06 | Landing keeps raw text; `MMDDYYYY` values are padded | DQ-10 | T-004, T-005, T-029 |
+| DI-07 | Column and row reconciliation | DQ-22, DQ-23 | T-050, T-051 |
+| DI-08 | Canonical field names (`design.md` §5) | decision | T-002 |
+| DI-09 | VARCHAR everywhere; Post Code is VARCHAR(10) (A19) | DQ-15 | T-028, T-047; V-06 |
+| DI-10 | Record-type check; control-file counts; reconciliation | DQ-04, DQ-22, DQ-25 | T-021, T-025, T-026, T-050 |
+| DI-11 | State kept as received; length 5 at most | DQ-15 | T-047 |
+| DI-12 | Flattened; strict dates; duplicates and status checked | DQ-14, DQ-18, DQ-19, DQ-20 | T-022, T-023, T-067, T-068, T-070, T-071 |
+| DI-13 | The demo loads the brief's flat file; orphans warn | DQ-21 | T-072, T-073, T-076 |
+| DI-14 | Source configs; header checks | DQ-01, DQ-02, DQ-03 | T-002, T-010 to T-013 |
+| DI-15 | The country of a per-country file comes from its config | DQ-12, DQ-13 | T-035 |
+| DI-16 | Configs list the columns each source provides; a missing DOB warns | DQ-02, DQ-07 | T-012, T-041 |
+| DI-17 | Source-scoped keys (ADR-0001) | DQ-16, DQ-17 | T-035, T-048, T-056 |
+| DI-18 | Two Mikes, two keys, two tables (ADR-0001) | DQ-16, DQ-27 | T-049, T-060, T-076 |
+| DI-19 | Extraction time from the control file; latest-record-wins ordering (ADR-0001) | decision; DQ-24, DQ-25 | T-027, T-053 to T-055 |
+| DI-20 | The CSV reader handles CRLF | decision | T-014 |
+| DI-21 | The xlsx reader keeps raw serials; serial-or-ISO parsing; one canonical raw form per row | DQ-09 | T-007, T-016, T-018, T-019 |
+| DI-22 | Strict parse, no guessing | DQ-09 | T-007, T-043 |
+| DI-23 | The `NULL` token becomes NULL; a missing DOB warns | DQ-06, DQ-07 | T-008, T-036, T-041 |
+| DI-24 | Integral numbers become integer text | decision | T-017 |
+| DI-25 | 7-digit `MMDDYYYY` values padded; length checked before parsing | DQ-09, DQ-10 | T-004, T-006, T-036 |
+| DI-26 | `M/D/YYYY`, strict, per source | DQ-09 | T-005 |
+| DI-27 | `member_type` mapped; allowed values checked | DQ-14 | T-035, T-046 |
+
+## Planned files
+
+```text
+config/sources.toml                 source configs (design §5)
+seeds/                              country.csv, country_alias.csv, allowed_value.csv
+src/skypoints/
+  cli.py, __main__.py               python -m skypoints: run, demo, show, reset,
+                                    render-snowflake, xlsx-export
+  config.py                         source configs
+  control.py                        control files (DQ-25)
+  header.py                         header checks (DQ-01 to DQ-03)
+  readers/                          csv_reader.py, xlsx_reader.py, flat_reader.py, json_reader.py
+  parse.py                          dates, null tokens, IDs (DQ-06, DQ-09, DQ-10)
+  landing.py                        raw records and audit columns
+  candidates.py                     typing into candidates (DQ-04, DQ-18, DQ-19)
+  db.py                             DuckDB, DDL translation, run_context, running SQL files
+  pipeline.py                       one delivery, end to end (design §4)
+  runlog.py                         run log, file registry (DQ-26)
+  render.py                         templates and generated Snowflake files
+  sql_lint.py                       shared-SQL, transaction and file-header lint
+sql/                                01 to 99 (design §18)
+tests/                              test_*.py, cases/*.csv, golden/
+data/demo/                          README.md and four delivery folders (design §15)
+tasks.py, Makefile, pyproject.toml, .github/workflows/ci.yml
+README.md, DEMO.md
+```
