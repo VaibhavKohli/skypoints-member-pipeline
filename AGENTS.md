@@ -4,8 +4,9 @@ Read this file at the start of every session. It overrides your defaults.
 
 ## Goal
 Build a small, well-tested data pipeline for the SkyPoints airline loyalty program.
-In-repo source of truth: `docs/requirements.md` (written in Phase 0, quoting the brief).
-The brief PDF stays local in `docs/brief/` (gitignored). Quote it when you rely on it.
+In-repo source of truth: `docs/requirements.md` (written in Phase 0 from the brief).
+The brief PDF stays local in `docs/brief/` (gitignored). When you rely on it, cite it by page,
+quote only short phrases, and keep identifiers, field specs and values exact.
 The untouched sample files are committed under `data/samples/`, so `make demo` works on a fresh clone.
 Reviewers read the commit history, code, tests and docs, then watch a live demo.
 Optimise for correctness, clarity and decisions the owner can explain, not for volume.

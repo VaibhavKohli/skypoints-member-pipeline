@@ -22,7 +22,7 @@ Read `AGENTS.md` first.
 ## Outputs (under `docs/`)
 | File | Content |
 |---|---|
-| `requirements.md` | The in-repo source of truth: requirements in our own words, quoting the brief; ambiguities, each with an assumption; clarifying questions |
+| `requirements.md` | The in-repo source of truth: requirements in our own words, citing the brief by page; ambiguities, each with an assumption; clarifying questions |
 | `data_issues.md` | `DI-nn` · evidence (file, row, column, value) · why it matters · handling (reject / quarantine / standardise / warn) · `DQ-nn` |
 | `design.md` | Everything under "design.md covers" below |
 | `adr/NNNN-<title>.md` | Context, options, decision, trade-offs. One ADR covers member identity across countries |
@@ -38,7 +38,8 @@ in sync; where `as_of_date` comes from in a scheduled run; the analytics view; w
 worth it. Keep it simple enough to demo in 15 minutes.
 
 ## Rules
-- Evidence for every data claim: file, row, column, exact value. Quote the brief for every requirement.
+- Evidence for every data claim: file, row, column, exact value. Cite the brief by page for every
+  requirement: quote only short phrases, and keep identifiers, field specs and values exact.
 - Verify each claim yourself. Treat the owner's notes as leads, not facts.
 - Label each statement as fact, assumption or open question. Don't invent requirements.
 - Choose the simplest design that meets the brief, and say what changes at billions of rows per day.
