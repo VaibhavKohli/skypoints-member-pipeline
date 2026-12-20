@@ -1,0 +1,4 @@
+# Sample files stay byte-for-byte as received, CRLF line endings included.
+# -text turns off end-of-line conversion, so Git for Windows (core.autocrlf=true)
+# and Linux CI check out identical bytes. Unlike `binary`, diffs stay readable.
+data/samples/** -text
