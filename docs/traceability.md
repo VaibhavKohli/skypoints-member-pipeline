@@ -80,7 +80,7 @@ src/skypoints/
                                     render-snowflake, xlsx-export
   config.py                         source configs
   rules.py                          reason codes and actions of the rules Python applies
-  control.py                        control files (DQ-25)
+  control.py                        control files (T-083; DQ-25 would go here)
   header.py                         header checks (DQ-01 to DQ-03)
   readers/                          records.py, csv_reader.py, xlsx_reader.py, flat_reader.py,
                                     json_reader.py (DQ-04, DQ-18)
@@ -89,7 +89,7 @@ src/skypoints/
   candidates.py                     typing into candidates (DQ-19)
   db.py                             DuckDB, DDL translation, run_context, running SQL files
   pipeline.py                       one delivery, end to end (design §4)
-  runlog.py                         run log, file registry (DQ-26)
+  runlog.py                         run log, file registry (T-084; DQ-26 would go here)
   render.py                         templates and generated Snowflake files
   sql_lint.py                       shared-SQL, transaction and file-header lint
 sql/                                01 to 99 (design §18)

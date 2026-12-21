@@ -34,6 +34,8 @@ select = ["E", "W", "F", "I", "B", "UP", "ANN", "BLE", "DTZ", "T20"]
 [tool.ruff.lint.per-file-ignores]
 "src/skypoints/cli.py" = ["T20"]
 "tasks.py" = ["T20"]
+# The database stores UTC times without a zone (docs/design.md §14), so tests expect them that way.
+"tests/*" = ["DTZ001"]
 
 [tool.mypy]
 python_version = "3.11"

@@ -231,23 +231,25 @@ Files: `sql/02_tables.sql` (the control and landing tables first; later headings
 Files: `src/skypoints/control.py` (reads `control.json`; C11 would add its checks),
 `src/skypoints/landing.py`, `src/skypoints/runlog.py`, `tests/test_control.py`,
 `tests/test_landing.py`.
-- [ ] **T-083** Given a `control.json`, when read, then it gives the delivery's feed and business
+- [x] **T-083** Given a `control.json`, when read, then it gives the delivery's feed and business
   date, and each file's path, source and `extracted_at` in UTC: `2022-09-13T23:30:00+05:30` is
   2022-09-13 18:00:00. Given a time with no offset, then the run stops with an error that names
   the file, before anything lands: a guessed zone could pick the wrong latest record.
-- [ ] **T-029** Given delivery 1, when landed, then `landing.member_record` holds every physical
+- [x] **T-029** Given delivery 1, when landed, then `landing.member_record` holds every physical
   record of the four files, headers included. Each row has `source_file`, `file_sha256`,
   `file_row_number`, the run's injected `load_ts`, `extracted_at`, `business_date`, and a
   `record_hash` (the SHA-256 of `raw_record`). Raw values such as `1052022` and `NULL` are
   unchanged. Landing inserts only rows whose (`source_file`, `file_sha256`,
   `file_row_number`) isn't there yet.
-- [ ] **T-030** Given a file that a succeeded run already loaded (same path, same SHA-256), when
+- [x] **T-030** Given a file that a succeeded run already loaded (same path, same SHA-256), when
   the delivery runs again, then the file is `SKIPPED_ALREADY_LOADED`, and no rows are added.
-- [ ] **T-032** Given a file already in landing from a run that was rejected, when the same bytes
+- [x] **T-032** Given a file already in landing from a run that was rejected, when the same bytes
   land again, then no landing row is added.
-- [ ] **T-084** Given a path that a succeeded run loaded, when it arrives with different content,
+- [x] **T-084** Given a path that a succeeded run loaded, when it arrives with different content,
   then the run stops with an error that names the file, before anything lands. Otherwise the two
   versions could tie on every key of latest record wins, and the winner would be arbitrary.
+  The run also stops for a file that is missing or unreadable, a control file that lists a path
+  twice (its records would be staged twice), and a source that belongs to the other feed.
 
 ## 4. Staging with Age and Stale_Member
 
