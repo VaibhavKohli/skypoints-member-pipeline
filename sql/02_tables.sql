@@ -187,3 +187,22 @@ CREATE OR ALTER TABLE dq.dq_result (
     raw_value VARCHAR
 )
 COMMENT = 'One row per rule result. file_row_number is NULL for a result about a whole file or run';
+
+CREATE OR ALTER TABLE dq.quarantine (
+    run_id VARCHAR(20) NOT NULL,
+    feed VARCHAR(20) NOT NULL,
+    rule_id VARCHAR(5) NOT NULL,
+    reason_code VARCHAR(50) NOT NULL,
+    action VARCHAR(11) NOT NULL,
+    source_id VARCHAR(20) NOT NULL,
+    source_file VARCHAR NOT NULL,
+    file_row_number BIGINT NOT NULL,
+    array_index BIGINT,
+    record_key VARCHAR,
+    field VARCHAR,
+    raw_value VARCHAR,
+    raw_record VARCHAR NOT NULL,
+    load_ts TIMESTAMP_NTZ NOT NULL,
+    record_hash VARCHAR(64) NOT NULL
+)
+COMMENT = 'Withheld records: one row per result with action quarantine, with the record itself';

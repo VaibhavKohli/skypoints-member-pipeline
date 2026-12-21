@@ -1,16 +1,48 @@
--- Purpose:     stage this run's member candidates, with Age and Stale_Member (docs/design.md
---              section 8)
--- Deliverable: D2
+-- Purpose:     withhold this run's bad member candidates, and stage the others with Age and
+--              Stale_Member (docs/design.md section 8)
+-- Deliverable: D2, D5
 -- Engines:     Snowflake, DuckDB
--- Runs in:     transaction 2
--- Inputs:      control.run_context, staging.member_candidate
--- Outputs:     staging.member
+-- Runs in:     transaction 2, after sql/30
+-- Inputs:      control.run_context, staging.member_candidate, dq.dq_result
+-- Outputs:     dq.quarantine, staging.member
 --
 -- - Age: completed years on as_of_date. A 29 February birthday is reached on 1 March in a
 --   non-leap year (A10). DATEDIFF('year', ...) would count year boundaries, not birthdays.
 -- - Stale_Member: more than 90 days since the last flight (A9). NULL when the date is missing.
 -- - sql/40 derives both again at the feed's business date, by the same rules. The case tables in
 --   tests/cases/ (age.csv, stale.csv) run against both files, which keeps them in step.
+
+DELETE FROM dq.quarantine
+WHERE run_id = (SELECT run_id FROM control.run_context);
+
+-- One row per reason, with the whole raw record.
+INSERT INTO dq.quarantine (
+    run_id, feed, rule_id, reason_code, action, source_id, source_file, file_row_number,
+    array_index, record_key, field, raw_value, raw_record, load_ts, record_hash
+)
+SELECT
+    r.run_id,
+    r.feed,
+    r.rule_id,
+    r.reason_code,
+    r.action,
+    r.source_id,
+    r.source_file,
+    r.file_row_number,
+    r.array_index,
+    r.record_key,
+    r.field,
+    r.raw_value,
+    c.raw_record,
+    c.load_ts,
+    c.record_hash
+FROM control.run_context AS ctx
+INNER JOIN dq.dq_result AS r ON r.run_id = ctx.run_id
+INNER JOIN staging.member_candidate AS c
+    ON c.run_id = r.run_id
+        AND c.source_file = r.source_file
+        AND c.file_row_number = r.file_row_number
+WHERE r.action = 'quarantine';
 
 DELETE FROM staging.member
 WHERE run_id = (SELECT run_id FROM control.run_context);
@@ -54,4 +86,12 @@ SELECT
     c.load_ts,
     c.run_id
 FROM control.run_context AS ctx
-INNER JOIN staging.member_candidate AS c ON c.run_id = ctx.run_id;
+INNER JOIN staging.member_candidate AS c ON c.run_id = ctx.run_id
+LEFT JOIN (
+    SELECT DISTINCT run_id, source_file, file_row_number
+    FROM dq.quarantine
+) AS q
+    ON q.run_id = c.run_id
+        AND q.source_file = c.source_file
+        AND q.file_row_number = c.file_row_number
+WHERE q.run_id IS NULL;

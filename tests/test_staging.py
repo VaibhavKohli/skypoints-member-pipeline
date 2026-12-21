@@ -50,8 +50,7 @@ def test_t039_given_delivery_1_when_staged_then_as_of_date_is_its_business_date(
     con = new_database()
     run, files = land_delivery(con, DEMO_DELIVERIES[0], SOURCES, RUN_TS)
     for file in files:
-        if file.delivered.source_id != "AUS":  # AUS row 3 is quarantined, from T-043 on
-            load_member_candidates(con, run, file)
+        load_member_candidates(con, run, file)
 
     run_sql_file(con, "31_member_staging.sql")
 

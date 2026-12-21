@@ -335,10 +335,10 @@ Files: `sql/30_member_dq.sql`, `tests/test_dq_rows.py`.
 ### C18 · MVP · `feat(dq): route quarantined rows to dq.quarantine (T-043, T-044)`
 Files: `sql/31_member_staging.sql`, `sql/02_tables.sql` (`dq.quarantine`),
 `tests/test_quarantine.py`.
-- [ ] **T-043** Given delivery 1, when run, then `dq.quarantine` holds one row: `AUS:2`
+- [x] **T-043** Given delivery 1, when run, then `dq.quarantine` holds one row: `AUS:2`
   Jonnathan, DQ-09, `INVALID_DATE`, `enrollment_date`, raw `2021-13-13`,
   `data/samples/AUS.xlsx`, row 3. `staging.member` holds the other 13 records.
-- [ ] **T-044** Given a record with an invalid date and a missing mandatory field, when run, then
+- [x] **T-044** Given a record with an invalid date and a missing mandatory field, when run, then
   both results are in `dq.dq_result`, the quarantine has one row per reason, and the record is
   not staged.
 
