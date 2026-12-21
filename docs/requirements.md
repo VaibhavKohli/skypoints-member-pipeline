@@ -177,7 +177,8 @@ The last tie-breaker must be unique: file name plus row number.
   - DOB missing or `NULL`: Age is NULL, with a counted warning (DQ-06, DQ-07).
 - **VERIFY.** Snowflake documents `DATEDIFF('year', …)` as counting year boundaries crossed, not
   birthdays, so it can't compute Age on its own. Check with
-  `SELECT DATEDIFF('year', '2020-12-31'::DATE, '2021-01-01'::DATE);` (expect 1). The SQL must
+  `SELECT DATEDIFF('year', '2020-12-31'::DATE, '2021-01-01'::DATE);` (expect 1).
+  **Cleared 2026-12-21** on a Snowflake trial account: it gave 1. The SQL must
   compare month and day the way the Python does. Run the cases above against both.
 
 **Stale_Member**
