@@ -475,14 +475,14 @@ Files: `sql/50_country_table_ddl.template.sql`, `sql/55_country_table_refresh.te
 
 ### C26 · MVP · `test(pipeline): prove idempotent re-runs and load-order independence (T-064 to T-066)`
 Files: `tests/test_idempotency.py`.
-- [ ] **T-064** (characterisation) Given delivery 1 run twice, then:
+- [x] **T-064** (characterisation) Given delivery 1 run twice, then:
   - the second run's log shows 4 files skipped;
   - it shows zero rows inserted or updated in every table;
   - every table is unchanged.
-- [ ] **T-065** (characterisation) Given deliveries 1 and 2 loaded in either order, on fresh
+- [x] **T-065** (characterisation) Given deliveries 1 and 2 loaded in either order, on fresh
   databases, then landing, staging, quarantine, `core.member_current` and the country tables
   are equal on business columns. The audit columns `load_ts` and `run_id` may differ.
-- [ ] **T-066** (characterisation) Given delivery 1, whose first run is rejected by a
+- [x] **T-066** (characterisation) Given delivery 1, whose first run is rejected by a
   reconciliation failure injected once, when the delivery runs again, then each physical record
   is in landing once, the second run succeeds, and every table equals a clean first run on
   business columns.

@@ -2,6 +2,7 @@
 
 import csv
 import json
+import shutil
 from collections.abc import Mapping
 from datetime import UTC, datetime, time
 from pathlib import Path
@@ -9,7 +10,7 @@ from pathlib import Path
 import duckdb
 
 from skypoints.config import MEMBER_FIELDS, ROOT, load_sources
-from skypoints.db import create_tables
+from skypoints.db import SQL_DIR, create_tables
 from skypoints.render import render_reference_data
 
 SOURCES = load_sources(ROOT / "config" / "sources.toml")
@@ -23,6 +24,8 @@ DEMO_DELIVERIES = [
         "redemptions_20240116",
     )
 ]
+# A statement that makes staging lose a record, which reconciliation finds.
+LOSE_A_MEMBER = "DELETE FROM staging.member WHERE member_name = 'Elena';"
 RUN_TS = datetime(2022, 9, 14, 6, 0, tzinfo=UTC)
 
 
@@ -166,3 +169,12 @@ def read_results(con: duckdb.DuckDBPyConnection, *rule_ids: str) -> list[tuple[o
         " ORDER BY r.rule_id, r.source_file, r.file_row_number, r.field",
         [list(rule_ids)],
     ).fetchall()
+
+
+def break_staging(tmp_path: Path, statement: str, after: str = "31_member_staging.sql") -> Path:
+    """Copy the SQL files, with a statement added at the end of one that breaks the run."""
+    sql_dir = tmp_path / "sql"
+    shutil.copytree(SQL_DIR, sql_dir)
+    with (sql_dir / after).open("a", encoding="utf-8") as file:
+        file.write(f"\n{statement}\n")
+    return sql_dir

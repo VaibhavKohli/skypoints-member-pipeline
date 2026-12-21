@@ -1,33 +1,29 @@
 """A whole run: the counts reconcile, the run log says what happened, or the run is rejected."""
 
 import re
-import shutil
 from pathlib import Path
 
 import duckdb
 import pytest
 
 from skypoints.config import ROOT, ConfigError
-from skypoints.db import SQL_DIR, run_sql_file
+from skypoints.db import run_sql_file
 from skypoints.pipeline import run_delivery
 from skypoints.runlog import RunStatus
-from support import DEMO_DELIVERIES, RUN_TS, connect, write_delivery
+from support import (
+    DEMO_DELIVERIES,
+    LOSE_A_MEMBER,
+    RUN_TS,
+    break_staging,
+    connect,
+    write_delivery,
+)
 
 # The brief's flat file has five members with Agent_Name Sam. Its own staging example keeps one.
 LOSE_AGENT_NAMES = "UPDATE staging.member SET agent_name = NULL WHERE member_name <> 'Elena';"
-LOSE_A_MEMBER = "DELETE FROM staging.member WHERE member_name = 'Elena';"
 
 
 LOSE_A_CANDIDATE = "DELETE FROM staging.member_candidate WHERE member_name = 'Elena';"
-
-
-def break_staging(tmp_path: Path, statement: str, after: str = "31_member_staging.sql") -> Path:
-    """Copy the SQL files, with a statement added at the end of one that breaks the run."""
-    sql_dir = tmp_path / "sql"
-    shutil.copytree(SQL_DIR, sql_dir)
-    with (sql_dir / after).open("a", encoding="utf-8") as file:
-        file.write(f"\n{statement}\n")
-    return sql_dir
 
 
 def read_summary(con: duckdb.DuckDBPyConnection, run_id: str) -> dict[str, int]:
