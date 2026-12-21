@@ -652,5 +652,10 @@ script, with a one-minute walkthrough of the AI workspace.
 
 - [x] Done: `README.md` and `DEMO.md` are written.
 
+Added by the section review:
+- [x] **T-100** Given a rejected run, when printed, then it says why, and that nothing beyond landing was
+  published. Given no database, or one that another program has open, when a command runs, then it says
+  so, with no traceback.
+
 Phase 3 then does the self-review against D1 to D7, every DI and the brief's expectations, and a
 clean-clone run. It also adds `notes/interview-prep.md`, which stays local.

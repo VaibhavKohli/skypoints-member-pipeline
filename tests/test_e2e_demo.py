@@ -82,7 +82,11 @@ def test_t076_given_the_golden_folder_when_listed_then_every_file_in_it_is_compa
     files = {path.relative_to(GOLDEN).as_posix() for path in GOLDEN.rglob("*.csv")}
 
     assert files == AFTER_DELIVERY_1 | AT_THE_END
-    assert {table for (table,) in tables} == COUNTRY_TABLES
+    # A country added to the seeds needs no golden file while the demo has no member there.
+    for (table,) in tables:
+        if table not in COUNTRY_TABLES:
+            rows = after_the_demo.execute(f"SELECT COUNT(*) FROM core.{table}").fetchall()
+            assert rows == [(0,)], f"{table} has members but no golden file"
 
 
 def test_t099_given_the_demo_when_delivery_1_runs_again_then_it_writes_nothing() -> None:

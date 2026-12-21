@@ -155,6 +155,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (ConfigError, DeliveryError) as error:
         print(f"Stopped, and nothing was loaded: {error}", file=sys.stderr)
         return 1
+    except (PermissionError, duckdb.IOException) as error:  # another program has it open
+        print(f"Can't open the database: {error}", file=sys.stderr)
+        return 1
 
 
 def run_one(database: Path, control_file: Path) -> int:
@@ -167,6 +170,9 @@ def run_one(database: Path, control_file: Path) -> int:
 
 def show_table(database: Path, name: str, all_columns: bool) -> int:
     """Print one table or view."""
+    if not database.exists():
+        print(f"No database at {database}. Run `python tasks.py demo` first.", file=sys.stderr)
+        return 1
     with closing(connect(database)) as con:
         known = con.execute(
             "SELECT table_schema || '.' || table_name FROM information_schema.tables"
@@ -191,7 +197,8 @@ def run_demo(database: Path) -> int:
             for table in step.tables:
                 print()
                 print_table(con, table)
-    print(f"\nThe database is {database}. Try: python -m skypoints show core.member_current")
+    print(f"\nThe database is {database}. To look at a table:")
+    print(f"  {sys.executable} -m skypoints show core.member_current")
     return 0
 
 
@@ -217,8 +224,10 @@ def print_run(con: duckdb.DuckDBPyConnection, run_id: str) -> None:
         [run_id],
     ).fetchall()
     ((status, feed, date_advanced, feed_date),) = log
-    moved = "moved to" if date_advanced else "stays at"
-    print(f"Run {run_id}: {status}. The {feed} business date {moved} {feed_date}.")
+    print(f"Run {run_id}: {status}.")
+    if feed_date is not None:
+        moved = "moved to" if date_advanced else "stays at"
+        print(f"The {feed} business date {moved} {feed_date}.")
 
     files = con.execute(
         "SELECT source_id, status, reason_code, data_records FROM control.run_file"
@@ -228,7 +237,15 @@ def print_run(con: duckdb.DuckDBPyConnection, run_id: str) -> None:
     loaded = [f"{source} {records}" for source, state, _, records in files if state == "LOADED"]
     rejected = [f"{source} ({why})" for source, state, why, _ in files if state == "REJECTED"]
     skipped = len(files) - len(loaded) - len(rejected)
-    if loaded:
+    if status == RunStatus.REJECTED:
+        print("Nothing beyond landing was published, because the counts don't reconcile:")
+        for rule, source, table, detail in con.execute(
+            "SELECT rule_id, source_id, field, raw_value FROM dq.dq_result WHERE run_id = ?"
+            " AND rule_id IN ('DQ-22', 'DQ-23') ORDER BY ALL",
+            [run_id],
+        ).fetchall():
+            print(f"  {rule} {source or table}: {detail}")
+    elif loaded:
         print(f"Data records loaded: {', '.join(loaded)}.")
     if rejected:
         print(f"Files rejected: {', '.join(rejected)}.")
@@ -255,10 +272,10 @@ def print_run(con: duckdb.DuckDBPyConnection, run_id: str) -> None:
     rules = con.execute("SELECT COUNT(*) FROM dq.dq_summary WHERE run_id = ?", [run_id]).fetchall()
     ((rule_count,),) = rules
     if found:
-        print(f"\nData quality: {rule_count} rules checked, {len(found)} found something")
+        print(f"\nData quality: {len(found)} of the {rule_count} rules found something")
         print_rows(["rule", "what it found", "action", "count"], found)
     else:
-        print(f"\nData quality: {rule_count} rules checked, nothing found.")
+        print(f"\nData quality: none of the {rule_count} rules found anything.")
 
 
 def print_table(con: duckdb.DuckDBPyConnection, name: str, *, all_columns: bool = False) -> None:

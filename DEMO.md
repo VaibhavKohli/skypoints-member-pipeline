@@ -18,7 +18,7 @@ python tasks.py demo
 
 > SkyPoints wants its members split into one table per country, with two derived columns and the
 > redemption feed joined on. The hard part is the data. The three sample files have three schemas and
-> four date formats, and ID 1 is a different person in each.
+> three date formats, and ID 1 is a different person in each.
 
 Show the start of the README: the diagram and the four decisions.
 
@@ -35,11 +35,11 @@ to the top and walk down.
 
 **14 records become 13 members in five country tables.** Point at "Rows written".
 
-**The DQ summary.** 23 rules ran, and 6 found something. Pick two:
+**The DQ summary.** 6 of the 23 rules found something. Pick two:
 
 | Rule | What to say |
 |---|---|
-| DQ-10, 4 dates padded | USA sends `1052022`. Python's `strptime` reads it as 5 October. It is 5 January with the leading zero lost, as in the brief's own staging example. We check the shape first, pad it, and count it. |
+| DQ-10, 4 dates padded | USA sends `1052022`. Python's `strptime` reads it as 5 October. We read it as 5 January with the leading zero lost, as in the brief's own staging example. The data fits that, but doesn't prove it, so every padded date is counted. |
 | DQ-09, 1 invalid date | Jonnathan's enrolment is `2021-13-13`. There is no month 13, and we don't guess. |
 
 **The quarantine.** Jonnathan's row is there, with its rule, field, raw value, file and row number.
@@ -64,7 +64,8 @@ The file holds one synthetic record. Two things happen:
   when the business date moves.
 
 Show the `ORDER BY` in `sql/40_member_current.sql`: extraction time, then last flight, then file and row.
-Load order isn't in it. A test runs the deliveries in both orders and compares every table.
+Load order isn't in it. A test runs both member deliveries in either order and compares the landing,
+staging, quarantine, member and country tables.
 
 ## 5. The redemptions (1 minute 30 seconds)
 
@@ -77,8 +78,8 @@ Load order isn't in it. A test runs the deliveries in both orders and compares e
 
 > Four files skipped, nothing written.
 
-A repeated file is recognised by its path and SHA-256. If a run fails halfway, only the raw records stay,
-and the next run finishes the job.
+A repeated file is recognised by its path and SHA-256. If a run fails halfway, only the raw records and
+the run's log stay, and the next run finishes the job.
 
 ## 7. Break something (1 minute 30 seconds, optional)
 
@@ -94,12 +95,13 @@ zone, and a wrong guess could pick the wrong latest record.
 
 ## 8. At scale (1 minute)
 
-> Members are millions, redemptions are the billions. On Snowflake, files arrive through Snowpipe, and
-> each run touches only its own rows. The once-a-day exception is when the date moves: then every member
-> row is rewritten, which is millions of rows.
+> Members are millions, redemptions are the billions. In the design, files arrive through Snowpipe, and
+> the rules read only the run's own rows. When the date moves, every member row is rewritten once a day,
+> which is millions of rows. The part I'd change first is the orphan count: it reads every redemption.
 
 **Say this before they ask:** none of it has run on Snowflake yet. The shared SQL is tested on DuckDB, and
-the README lists what to verify. Member typing on Snowflake is designed, not built.
+the README lists what to verify. The pipes, the tasks and member typing on Snowflake are designed, not
+built.
 
 ## 9. The AI workspace (1 minute)
 

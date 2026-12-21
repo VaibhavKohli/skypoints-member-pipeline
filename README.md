@@ -7,8 +7,9 @@ flattens a JSON feed of mileage redemptions and joins it to the members.
 It runs locally on DuckDB with no credentials. The business rules are Snowflake SQL files that DuckDB
 runs unchanged.
 
-> **Not run on Snowflake yet.** Everything here is tested on DuckDB. The Snowflake-only files are
-> written but have never run on an account. [What to verify](#open-verify-items) lists each check.
+> **Not run on Snowflake yet.** The shared SQL is tested on DuckDB. The Snowflake-only files (`sql/01`,
+> `10`, `11` and `21`) are written, but nothing here has run on an account.
+> [What to verify](#open-verify-items) lists the checks.
 
 ## Run it
 
@@ -44,7 +45,7 @@ On Windows the interpreter is `.venv\Scripts\python`.
 - `Age` and `Stale_Member` (more than 90 days since the last flight) are derived.
 - The design must hold for billions of records a day.
 
-The inputs are messy on purpose. The three sample files have three different schemas and four date
+The inputs are messy on purpose. The three sample files have three different schemas and three date
 formats, and they reuse the same member IDs for different people.
 [`docs/requirements.md`](docs/requirements.md) has the full list, with evidence.
 
@@ -126,24 +127,25 @@ The ones that change results:
 | The brief's staging example loses `Agent_Name` in 4 of 5 rows | Same row count, so easy to miss | Column counts are reconciled, and a loss rejects the run |
 | The layout has `Post_Code`, but the sample header doesn't | Reading by position would shift DOB | Columns are mapped by name, and the missing one warns |
 
-23 of the 27 designed rules run on every delivery. On the first demo delivery they find 1 invalid date, 4
-padded dates, 4 missing birth dates, 2 country aliases, 1 null token and 1 missing column.
+23 of the 27 designed rules are built, across both feeds. On the first demo delivery they find 1 invalid
+date, 4 padded dates, 4 missing birth dates, 2 country aliases, 1 null token and 1 missing column.
 
 ## Assumptions, and how to change each
 
 These are working decisions. The questions we would ask first are in
-[`docs/requirements.md`](docs/requirements.md) §10.
+[`docs/requirements.md`](docs/requirements.md) §10. A loaded file is skipped, so most changes need a fresh
+start: `python -m skypoints reset`, then every delivery again.
 
 | # | Assumption | To change it |
 |---|---|---|
 | A1 | The three samples are per-country extracts, and the country comes from the file | `country` in `config/sources.toml` |
-| A2 | Flat-file and JSON member IDs are global; AUS, USA and IND IDs are local | `key_scope` in `config/sources.toml`, then reload |
+| A2 | Flat-file and JSON member IDs are global; AUS, USA and IND IDs are local | `key_scope` in `config/sources.toml`. The JSON always joins to global members: that is in `sql/60` and `sql/70`. |
 | A3 | "Latest" is the extraction time, then last flight date, then file and row | `ORDER BY` in `sql/40_member_current.sql` |
-| A4 | The flat file's DOB is MMDDYYYY | `date_format` in `config/sources.toml` |
+| A4 | The flat file's DOB is MMDDYYYY | `date_format` in `config/sources.toml`. Day-first (DDMMYYYY) also needs a new format in `config.py` and `parse.py`. |
 | A5 | 7-digit USA dates lost a leading zero | `parse_date` in `parse.py` |
-| A6 | Post Code is optional text | `sql/02_tables.sql` and the length in `sql/30_member_dq.sql` |
+| A6 | Post Code is optional text | its length in `sql/02_tables.sql`, `sql/30_member_dq.sql` and `sql/50_country_table_ddl.template.sql` |
 | A7 | `AU` means `AUS`, and `PHIL` means `PHL` | `seeds/country_alias.csv` |
-| A8 | Tables are named `table_<country name>` | `table_name` in `seeds/country.csv` |
+| A8 | Tables are named `table_<country name>` | `table_name` in `seeds/country.csv`; the `table_` prefix is checked in `render.py`. If the old table has members, a run stops until it is dropped. |
 | A9 | Stale means strictly more than 90 days; no flight date gives NULL | `sql/31` and `sql/40` |
 | A10 | Age is completed years; a 29 February birthday counts from 1 March | `sql/31` and `sql/40` |
 | A11 | Tiers are `GLD`, `SLV` and `PLT`; others warn | `seeds/allowed_value.csv` |
@@ -154,32 +156,38 @@ These are working decisions. The questions we would ask first are in
 | A16 | Every member is routed, active or not | a filter in `sql/55_country_table_refresh.template.sql` |
 | A17 | Member files hold changes only: a missing member is unchanged, never deleted | a new rule for absent members (ADR-0004) |
 | A18 | The Post Code column would be called `Post_Code` | `config/sources.toml` |
-| A19 | Post Code is up to 10 characters | `sql/02_tables.sql` and `sql/30_member_dq.sql` |
+| A19 | Post Code is up to 10 characters | the same three files as A6 |
 | A20 | Extraction times carry a UTC offset | `control.py`; a time without one stops the run |
 
 After changing a seed or a template, run `python -m skypoints render-snowflake`. A test fails if the
-generated SQL is stale.
+generated SQL is stale. `python` here is the one in `.venv`, as [above](#run-it).
 
-**To add a country,** add a row to `seeds/country.csv`. The next run creates and fills its table.
-**To add a source** in a known format, add a table to `config/sources.toml`.
+**To add a country,** add a row to `seeds/country.csv`. The next run creates its table, and new deliveries
+fill it. Records already quarantined for that country have to be sent again. **To add a source** in a
+known format, add a table to `config/sources.toml`.
 
 ## Scaling
 
-Members number in the millions, so the volume is mostly redemptions. On Snowflake:
+This is the design for Snowflake. Of it, the load, the flattening and the shared SQL are written; pipes
+and tasks aren't. Members number in the millions, so the volume is mostly redemptions.
 
 - **Ingest.** Files land in cloud storage, and Snowpipe loads them with COPY INTO. Landing is
   append-only.
-- **Work only on what changed.** Every rule is set-based and reads the current run's rows. Members are
-  looked up again only if this run staged them.
-- **The daily exception.** When the business date moves, every member row is rewritten once. That is
-  millions of rows, not billions.
+- **Work on what changed.** The row, key and staging rules are set-based and read only the current run's
+  rows. Members are looked up again only if this run staged them.
+- **What still reads whole tables:**
+  - when the business date moves, every member row is rewritten, once a day;
+  - each member run compares the country tables with the current members;
+  - each redemption run counts orphans over every redemption. This is the one that would hurt at
+    billions of rows. The first change would be to keep a table of open orphans and re-check only those.
 - **Cluster** staging by business date, current members by country and redemptions by transaction date.
 - **If the redemption MERGE gets expensive,** switch to an append-only history with a view of the latest
   version.
 - **Replays are safe.** The result doesn't depend on load order, and a repeated file is skipped.
 
-The local typing step is Python, one record at a time. It is the part that doesn't scale, and on
-Snowflake it is SQL. [`docs/design.md`](docs/design.md) §16 has the detail.
+The local typing step is Python, one record at a time, and it doesn't scale. For redemptions the Snowflake
+version is written (`sql/21`). For members it is designed, not built.
+[`docs/design.md`](docs/design.md) §16 has the detail.
 
 ## Azure mapping
 
@@ -194,19 +202,19 @@ Snowflake it is SQL. [`docs/design.md`](docs/design.md) §16 has the detail.
 
 ## Designed, not built
 
-These were cut to deliver D1 to D7 end to end first. Each has a design and test cases in
-[`docs/backlog.md`](docs/backlog.md), tagged EXTRA.
+These were cut to deliver D1 to D7 end to end first. Each is in [`docs/backlog.md`](docs/backlog.md),
+tagged EXTRA.
 
 | What | Where it is designed | What the pipeline does without it |
 |---|---|---|
-| Control-file checks: SHA-256, row count, unlisted files (C11; DQ-25, DQ-26) | `design.md` §4, ADR-0004 | It doesn't notice a hash or row count that differs. It does stop on a missing file, a time without an offset, or a loaded path with new content. |
+| Control-file checks: SHA-256, row count, unlisted files (C11; DQ-25, DQ-26) | `design.md` §4, ADR-0004 | It doesn't notice a hash or row count that differs, or a file in the folder that the control file doesn't list. It does stop on a missing file, a time without an offset, or a loaded path with new content. |
 | Same-time country conflicts, and a global ID with a new name (C23; DQ-24, DQ-17) | ADR-0001 | One record wins, the same one in any load order, but nothing flags the conflict |
 | Freezing the business date when a file is rejected (C38) | ADR-0004 | The date moves, and the DQ summary shows the rejected file |
-| Reporting views: miles by country, tier and month; stale members by country (C39) | `design.md` §12 | The join view answers both with a `GROUP BY` |
+| Reporting views: miles by country, tier and month; stale members by country (C39) | `design.md` §12 | A `GROUP BY` answers both: over the join view for miles, and over `core.member_current` for stale members |
 | Lints for the shared SQL and the file headers (C14, C40) | `design.md` §18, `.claude/rules/sql.md` | A reviewer checks the SQL against the same lists |
 | A redemption file that is one JSON array, on Snowflake (A14) | `sql/11` | It loads locally. On Snowflake, only one document per line works. |
 | Member typing on Snowflake (C33) | `design.md` §7 | Members are typed by Python only, so the member path doesn't run end to end on Snowflake |
-| Tasks and pipes, the trial runbook, and the xlsx export (C34) | `design.md` §16, §22 | A person runs the SQL files in order |
+| Tasks and pipes, the trial runbook, and the xlsx export (C34) | `design.md` §16, §22 | Nothing runs a whole delivery on Snowflake. A person would have to write the run context and run log by hand, and AUS.xlsx can't load without the export. |
 | Generated parity checks between the engines (C35) | ADR-0003 | The case tables and golden files run on DuckDB only |
 
 Where the build differs from the approved design, and why, is in
@@ -214,8 +222,8 @@ Where the build differs from the approved design, and why, is in
 
 ## Open VERIFY items
 
-DuckDB can't prove these. Each has a check to run on a Snowflake account, in
-[`docs/design.md`](docs/design.md) §24.
+DuckDB can't prove these. The checks to run on a Snowflake account are in
+[`docs/design.md`](docs/design.md) §24, and in the `VERIFY` notes at the top of each SQL file.
 
 | Item | What to confirm |
 |---|---|
@@ -231,6 +239,10 @@ DuckDB can't prove these. Each has a check to run on a Snowflake account, in
 | V-14 | COPY accepts the two SQL functions that wrap `SHA2` and `TRY_PARSE_JSON`, and session variables in its `SELECT` and `FILES` |
 | V-15, V-16 | For the parts not built: splitting member lines, and the parity checks |
 | V-17 | MERGE's result row can feed the row counts |
+| `sql/31`, `sql/40` | A DATE minus a DATE is a number of days. Stale_Member depends on it. |
+| `sql/01` to `03`, `50`, `51`, `70` | Running each file twice changes nothing |
+| `sql/11` | Names in the scripting block, a blank line, and staging a file twice |
+| `sql/21` | What `PARSE_JSON`, `IS_INTEGER` and `FLATTEN` do with odd input, such as `12000.0`, `NaN` or a stray comma |
 
 V-01 is cleared: DuckDB 2.0.1 runs `MERGE` as Snowflake SQL writes it.
 
@@ -253,7 +265,7 @@ what was rejected, and the mistakes.
 
 ## What's next
 
-1. Run `sql/` on a Snowflake trial account and clear the VERIFY items.
+1. Run the DDL and the shared SQL on a Snowflake trial account, and clear the VERIFY items.
 2. Build the control-file checks (C11). They are the cheapest protection against a truncated file.
 3. Type members on Snowflake (C33), then generate the parity checks (C35).
 4. Add member history, so a redemption can count toward the country the member lived in at the time.

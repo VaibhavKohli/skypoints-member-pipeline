@@ -998,6 +998,8 @@ builds on.
 - **An XML feed**, if a partner sends one, would land as VARIANT through an XML file format and
   be read with `XMLGET` and `FLATTEN`, like the JSON.
 - **The DOB masking policy** (§21).
+- **A cheaper orphan count.** DQ-21 reads every redemption on each redemption run. At billions of rows,
+  a table of open orphans, re-checked when a member arrives, would replace that scan.
 - **A check on future enrolment dates.** DQ-11 covers DOB and Last Flight Date, because Age and
   Stale_Member depend on them. An Enrollment Date after the business date loads unflagged.
 - **A per-field override** of the field-value policy (ADR-0002).
