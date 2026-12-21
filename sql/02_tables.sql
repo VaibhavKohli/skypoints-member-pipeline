@@ -1,0 +1,85 @@
+-- Purpose:     every table of the pipeline, except the country tables (sql/50 and sql/51)
+-- Deliverable: D1
+-- Engines:     Snowflake; DuckDB through the translator (src/skypoints/db.py)
+-- Runs in:     prepare (DDL, so never inside a run's transactions)
+-- Inputs:      the schemas of sql/01_setup.sql
+-- Outputs:     control.*, landing.*, staging.*, core.*, dq.* and ref.* tables
+--
+-- - CREATE OR ALTER TABLE keeps the data on a re-run, but it drops a column that is removed here.
+-- - Primary keys document each table's grain. Snowflake doesn't enforce them, and DuckDB doesn't
+--   get them, so DQ rules and tests check uniqueness instead. NOT NULL is enforced by both.
+-- - Timestamps are TIMESTAMP_NTZ in UTC (docs/design.md section 20).
+-- VERIFY: run this file twice on the trial account. The second run must change nothing.
+
+-- ---------------------------------------------------------------------------------------------
+-- Control: the current run's parameters, and the run log (docs/design.md section 13)
+-- ---------------------------------------------------------------------------------------------
+
+CREATE OR ALTER TABLE control.run_context (
+    run_id VARCHAR(20) NOT NULL,
+    feed VARCHAR(20) NOT NULL,
+    delivery_id VARCHAR(255) NOT NULL,
+    as_of_date DATE NOT NULL,
+    run_ts TIMESTAMP_NTZ NOT NULL
+)
+COMMENT = 'One row: the parameters of the current run, read by the shared SQL';
+
+CREATE OR ALTER TABLE control.run_log (
+    run_id VARCHAR(20) NOT NULL,
+    feed VARCHAR(20) NOT NULL,
+    delivery_id VARCHAR(255) NOT NULL,
+    control_file VARCHAR NOT NULL,
+    business_date DATE NOT NULL,
+    run_ts TIMESTAMP_NTZ NOT NULL,
+    status VARCHAR(10) NOT NULL,
+    date_advanced BOOLEAN NOT NULL,
+    feed_business_date DATE,
+    CONSTRAINT pk_run_log PRIMARY KEY (run_id)
+)
+COMMENT = 'One row per run. status is REJECTED until the run commits, then SUCCEEDED';
+
+CREATE OR ALTER TABLE control.run_file (
+    run_id VARCHAR(20) NOT NULL,
+    path VARCHAR NOT NULL,
+    staged_path VARCHAR,
+    source_id VARCHAR(20) NOT NULL,
+    size_bytes BIGINT NOT NULL,
+    sha256 VARCHAR(64) NOT NULL,
+    extracted_at TIMESTAMP_NTZ NOT NULL,
+    control_rows BIGINT NOT NULL,
+    data_records BIGINT NOT NULL,
+    status VARCHAR(25) NOT NULL,
+    reason_code VARCHAR(50),
+    CONSTRAINT pk_run_file PRIMARY KEY (run_id, path)
+)
+COMMENT = 'One row per file per run: LOADED, SKIPPED_ALREADY_LOADED or REJECTED';
+
+CREATE OR ALTER TABLE control.run_layer_count (
+    run_id VARCHAR(20) NOT NULL,
+    table_name VARCHAR(255) NOT NULL,
+    rows_inserted BIGINT NOT NULL,
+    rows_updated BIGINT NOT NULL,
+    rows_deleted BIGINT NOT NULL,
+    CONSTRAINT pk_run_layer_count PRIMARY KEY (run_id, table_name)
+)
+COMMENT = 'One row per data table per run, zeros included';
+
+-- ---------------------------------------------------------------------------------------------
+-- Landing: every physical record as received, headers included. Never updated or deleted
+-- ---------------------------------------------------------------------------------------------
+
+CREATE OR ALTER TABLE landing.member_record (
+    run_id VARCHAR(20) NOT NULL,
+    delivery_id VARCHAR(255) NOT NULL,
+    source_id VARCHAR(20) NOT NULL,
+    source_file VARCHAR NOT NULL,
+    file_sha256 VARCHAR(64) NOT NULL,
+    file_row_number BIGINT NOT NULL,
+    raw_record VARCHAR NOT NULL,
+    extracted_at TIMESTAMP_NTZ NOT NULL,
+    business_date DATE NOT NULL,
+    load_ts TIMESTAMP_NTZ NOT NULL,
+    record_hash VARCHAR(64) NOT NULL,
+    CONSTRAINT pk_member_record PRIMARY KEY (source_file, file_sha256, file_row_number)
+)
+COMMENT = 'Raw member records: a line, or an xlsx row as a JSON array of its cell texts';

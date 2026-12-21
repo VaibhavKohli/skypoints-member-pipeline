@@ -221,7 +221,7 @@ With this heading, T-032 also covers a copy rejected for a control-file reason.
 ### C12 · MVP · `feat(db): create the local DuckDB tables from the Snowflake DDL (T-028)`
 Files: `sql/02_tables.sql` (the control and landing tables first; later headings add theirs),
 `src/skypoints/db.py`, `tests/test_db.py`.
-- [ ] **T-028** Given `sql/02_tables.sql`, when it is translated and run on DuckDB, then every
+- [x] **T-028** Given `sql/02_tables.sql`, when it is translated and run on DuckDB, then every
   table exists with the DDL's columns, and running it twice changes nothing. The translation
   turns `CREATE OR ALTER TABLE` into `CREATE TABLE IF NOT EXISTS`, `TIMESTAMP_NTZ` into
   `TIMESTAMP` and `VARIANT` into `JSON`, and drops table options and constraints. All DDL runs
