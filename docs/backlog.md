@@ -130,18 +130,22 @@ Files: `src/skypoints/readers/__init__.py`, `src/skypoints/readers/records.py`,
 
 ### C07 · MVP · `feat(readers): read xlsx rows with the standard library (T-016 to T-019)`
 Files: `src/skypoints/readers/xlsx_reader.py`, `tests/test_reader_xlsx.py`.
-- [ ] **T-016** Given a workbook built in the test, with shared strings, date serials and a text
+- [x] **T-016** Given a workbook built in the test, with shared strings, date serials and a text
   date in one column, when read, then each row is the list of raw cell texts. `44692` stays
   `44692`, and `2021-13-13` stays text (DI-21).
-- [ ] **T-017** Given integral numeric ID cells, when read, then the IDs are `1`, `2` and `3`,
+- [x] **T-017** Given integral numeric ID cells, when read, then the IDs are `1`, `2` and `3`,
   never `1.0` (DI-24).
-- [ ] **T-018** Given a workbook with `date1904` set, when read, then the file reports the 1904
+- [x] **T-018** Given a workbook with `date1904` set, when read, then the file reports the 1904
   date system, and typing reads the serial `43230` as 2022-05-11. In that system, serial n is
   1904-01-01 plus n days, with no leap-year bug.
-- [ ] **T-019** Given xlsx rows, one with a cell that holds a comma, a double quote and a line
+- [x] **T-019** Given xlsx rows, one with a cell that holds a comma, a double quote and a line
   break, when each row is written in its canonical raw form, then each is one line: a JSON array
   of the cell texts, with the quote and the line break escaped. Landing and `xlsx-export` call
   this one function, so record hashes match on both engines (`design.md` §6).
+- [x] **T-087** (added while building) Given blank cells, when a row is split, then each is an empty
+  value in its own column, and a value past the header is `RECORD_FIELD_COUNT`. Given a file that
+  isn't a workbook, or a workbook with two sheets, when read, then an error says so: reading only the
+  first sheet would drop the second silently.
 
 ### C08 · MVP · `feat(readers): read flat-file records by header name (T-020, T-021)`
 Files: `src/skypoints/readers/flat_reader.py`, `tests/test_reader_flat.py`.

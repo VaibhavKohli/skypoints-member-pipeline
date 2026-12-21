@@ -6,12 +6,24 @@ from dataclasses import dataclass, field
 from skypoints.rules import RECORD_FIELD_COUNT, Finding
 
 
+class ReadError(Exception):
+    """A file that can't be read as its configured format."""
+
+
 @dataclass(frozen=True)
 class RawRecord:
     """One physical record as received, without its line terminator."""
 
-    file_row_number: int  # the line number in the file, with the first line as 1
+    file_row_number: int  # the line, sheet row or array position in the file, counted from 1
     raw_record: str
+
+
+@dataclass(frozen=True)
+class RawFile:
+    """A file's physical records, and the date system of its serial dates (xlsx only)."""
+
+    records: Sequence[RawRecord]
+    date1904: bool = False
 
 
 @dataclass(frozen=True)
