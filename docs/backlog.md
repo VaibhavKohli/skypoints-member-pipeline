@@ -588,7 +588,7 @@ Files: `sql/10_stages_and_formats.sql` (setup), `sql/11_copy_into_landing.sql` (
   DQ-19). It parses its `YYYYMMDD` dates inline, with `TRY_TO_DATE` and the format after a shape
   check, so it doesn't need the EXTRA `sql/15`.
 
-- [ ] Done: the files exist, and follow `.claude/rules/sql.md`. There is no new case:
+- [x] Done: the files exist, and follow `.claude/rules/sql.md`. There is no new case:
   Snowflake-only SQL is checked on the trial account (V-02, V-03, V-14).
 
 ### C33 · EXTRA · `feat(snowflake): type member records on Snowflake`
