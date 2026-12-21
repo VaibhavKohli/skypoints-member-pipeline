@@ -90,7 +90,7 @@ src/skypoints/
   db.py                             DuckDB, DDL translation, run_context, running SQL files
   pipeline.py                       one delivery, end to end (design §4)
   runlog.py                         run log, file registry (T-084; DQ-26 would go here)
-  render.py                         templates and generated Snowflake files
+  render.py                         seeds, templates and generated Snowflake files
   sql_lint.py                       shared-SQL, transaction and file-header lint
 sql/                                01 to 99 (design §18)
 tests/                              test_*.py, support.py, cases/*.csv, golden/

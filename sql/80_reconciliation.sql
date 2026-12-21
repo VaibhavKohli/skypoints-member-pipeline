@@ -3,7 +3,8 @@
 -- Engines:     Snowflake, DuckDB
 -- Runs in:     transaction 2, after the run's tables are written
 -- Inputs:      control.run_context, control.run_file, staging.member_candidate, staging.member,
---              dq.quarantine, and typing's DQ-06 rows in dq.dq_result
+--              dq.quarantine, core.member_current, ref.country, and typing's DQ-06 rows in
+--              dq.dq_result
 -- Outputs:     dq.dq_result
 --
 -- A result here has action reject: the orchestrator rolls transaction 2 back, so the run
@@ -12,7 +13,7 @@
 DELETE FROM dq.dq_result
 WHERE run_id = (SELECT run_id FROM control.run_context)
     AND rule_id IN ('DQ-22', 'DQ-23')
-    AND source_file IS NOT NULL;
+    AND field NOT LIKE 'table_%';  -- those are sql/55's
 
 -- DQ-22: per loaded member file, data records = candidates = staged + quarantined records.
 INSERT INTO dq.dq_result (
@@ -64,6 +65,26 @@ SELECT
 FROM counted
 WHERE data_records <> candidates
     OR candidates <> staged + quarantined;
+
+-- DQ-22: every conformed member is in a country that has a table. sql/55 compares each table's
+-- count with core.member_current. This check covers what no table can: a country without one, for
+-- example after its row is removed from ref.country.
+INSERT INTO dq.dq_result (run_id, feed, rule_id, reason_code, action, field, raw_value)
+SELECT
+    ctx.run_id,
+    ctx.feed,
+    'DQ-22',
+    'RECON_ROW_COUNT',
+    'reject',
+    'country_code',
+    CAST(COUNT(*) AS VARCHAR)
+        || CASE WHEN COUNT(*) = 1 THEN ' member in ' ELSE ' members in ' END
+        || m.country_code || ', which has no table'
+FROM control.run_context AS ctx
+CROSS JOIN core.member_current AS m
+LEFT JOIN ref.country AS k ON k.iso3 = m.country_code
+WHERE k.iso3 IS NULL
+GROUP BY ctx.run_id, ctx.feed, m.country_code;
 
 -- DQ-23: per file and mapped field, the staged records' raw values, less the null tokens that
 -- typing turned into NULL (DQ-06), equal their staged values. It catches a load that keeps every

@@ -10,9 +10,22 @@ import duckdb
 
 from skypoints.candidates import load_member_candidates
 from skypoints.config import ROOT, load_sources
-from skypoints.db import SQL_DIR, LayerCounts, RowCounts, create_tables, run_sql_file
+from skypoints.db import (
+    SQL_DIR,
+    LayerCounts,
+    RowCounts,
+    create_tables,
+    run_sql,
+    run_sql_file,
+    translate_ddl,
+)
 from skypoints.landing import InboxFile, land_delivery
-from skypoints.render import SEEDS_DIR, render_reference_data
+from skypoints.render import (
+    SEEDS_DIR,
+    render_country_ddl,
+    render_country_refresh,
+    render_reference_data,
+)
 from skypoints.runlog import (
     LocatedFinding,
     Run,
@@ -26,14 +39,9 @@ from skypoints.runlog import (
 
 logger = logging.getLogger(__name__)
 
-# The shared SQL files, in run order.
-SHARED_SQL = (
-    "30_member_dq.sql",
-    "31_member_staging.sql",
-    "40_member_current.sql",
-    "80_reconciliation.sql",
-    "81_dq_summary.sql",
-)
+# The shared SQL files, in run order. The country tables are refreshed between the two groups.
+CONFORM_SQL = ("30_member_dq.sql", "31_member_staging.sql", "40_member_current.sql")
+CLOSING_SQL = ("80_reconciliation.sql", "81_dq_summary.sql")
 
 
 @dataclass(frozen=True)
@@ -65,7 +73,10 @@ def run_delivery(
     con.begin()
     try:
         _type_files(con, run, files, counts)
-        for name in SHARED_SQL:
+        for name in CONFORM_SQL:
+            run_sql_file(con, name, sql_dir, counts)
+        run_sql(con, render_country_refresh(sql_dir, seeds_dir), counts)
+        for name in CLOSING_SQL:
             run_sql_file(con, name, sql_dir, counts)
         status = RunStatus.SUCCEEDED
         if rejects_run(con, run):
@@ -89,6 +100,7 @@ def prepare(con: duckdb.DuckDBPyConnection, sql_dir: Path, seeds_dir: Path) -> N
     Snowflake would commit an open transaction at any DDL statement (docs/design.md §4).
     """
     create_tables(con, sql_dir)
+    con.execute(translate_ddl(render_country_ddl(sql_dir, seeds_dir)))
     con.execute(render_reference_data(seeds_dir))
 
 

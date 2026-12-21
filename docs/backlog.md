@@ -452,16 +452,16 @@ Files: `sql/50_country_table_ddl.template.sql`, `sql/55_country_table_refresh.te
 `src/skypoints/render.py`, `src/skypoints/cli.py` (`render-snowflake`),
 `sql/03_reference_data.sql`, `sql/51_country_tables_ddl.sql`, `sql/56_country_tables_refresh.sql`,
 `tests/test_country_tables.py`, `tests/test_render.py`.
-- [ ] **T-060** Given `ref.country`, when the country tables are refreshed after delivery 1, then
+- [x] **T-060** Given `ref.country`, when the country tables are refreshed after delivery 1, then
   `table_australia` holds 3 rows, `table_canada` 1, `table_india` 4, `table_philippines` 1 and
   `table_united_states` 4. Each holds exactly its country's current members.
-- [ ] **T-061** Given delivery 2 (Elena moves from USA to IND), when run, then Elena is deleted
+- [x] **T-061** Given delivery 2 (Elena moves from USA to IND), when run, then Elena is deleted
   from `table_united_states` and inserted into `table_india`, and `control.run_layer_count`
   shows that 1 delete and that 1 insert.
-- [ ] **T-062** Given a new seed row (GBR, United Kingdom, `table_united_kingdom`), when the next
+- [x] **T-062** Given a new seed row (GBR, United Kingdom, `table_united_kingdom`), when the next
   run prepares, then the table is created in the prepare step, outside the run's transactions,
   with no code change.
-- [ ] **T-063** Given `seeds/` and the two templates, when `python -m skypoints render-snowflake`
+- [x] **T-063** Given `seeds/` and the two templates, when `python -m skypoints render-snowflake`
   runs, then it writes `sql/03_reference_data.sql`, `sql/51_country_tables_ddl.sql` and
   `sql/56_country_tables_refresh.sql`. A test fails if a committed file differs from a fresh
   render.
