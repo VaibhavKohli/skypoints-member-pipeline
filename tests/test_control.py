@@ -90,6 +90,7 @@ def test_t083_given_no_readable_control_file_when_read_then_an_error_names_it(
         pytest.param({"files": [ENTRY | {"rows": "3"}]}, id="rows-as-text"),
         pytest.param({"files": [ENTRY | {"rows": 3.7}]}, id="part-of-a-row"),
         pytest.param({"files": [ENTRY | {"rows": -1}]}, id="negative-rows"),
+        pytest.param({"files": [ENTRY | {"rows": True}]}, id="true-is-not-1-row"),
         pytest.param({"files": [ENTRY | {"path": "./data/USA.csv"}]}, id="another-spelling"),
         pytest.param({"files": [ENTRY | {"path": "data\\USA.csv"}]}, id="a-backslash"),
         pytest.param({"files": [ENTRY | {"path": "../USA.csv"}]}, id="outside-the-inbox"),
@@ -104,3 +105,11 @@ def test_t093_given_a_value_of_the_wrong_kind_when_read_then_it_is_refused_not_c
 
     with pytest.raises(DeliveryError, match=r"control\.json: unusable control file"):
         read_control(path)
+
+
+def test_t093_given_a_plain_path_with_dots_in_its_name_when_read_then_it_is_accepted(
+    tmp_path: Path,
+) -> None:
+    path = write_control(tmp_path, files=[ENTRY | {"path": "data/USA..v2.csv"}])
+
+    assert read_control(path).files[0].path == "data/USA..v2.csv"

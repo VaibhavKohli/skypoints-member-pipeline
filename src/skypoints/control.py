@@ -67,16 +67,12 @@ def to_utc(moment: datetime) -> datetime:
 
 def _read_entry(entry: dict[str, Any]) -> DeliveredFile:
     path = _read_text(entry, "path")
-    if (
-        "\\" in path
-        or ":" in path
-        or ".." in path
-        or PurePosixPath("/", path).as_posix()[1:] != path
-    ):
+    plain = PurePosixPath("/", path)
+    if "\\" in path or ":" in path or ".." in plain.parts or plain.as_posix() != f"/{path}":
         # Two spellings of one path would count as two files, and load the same records twice.
         raise ValueError(f"path {path!r} is not a plain path relative to the inbox root")
     rows = entry["rows"]
-    if not isinstance(rows, int) or rows < 0:
+    if type(rows) is not int or rows < 0:  # not isinstance: true is an int in Python
         raise ValueError(f"rows {rows!r} is not a row count")
     try:
         extracted_at = to_utc(datetime.fromisoformat(entry["extracted_at"]))
