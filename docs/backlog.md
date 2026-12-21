@@ -149,12 +149,12 @@ Files: `src/skypoints/readers/xlsx_reader.py`, `tests/test_reader_xlsx.py`.
 
 ### C08 · MVP · `feat(readers): read flat-file records by header name (T-020, T-021)`
 Files: `src/skypoints/readers/flat_reader.py`, `tests/test_reader_flat.py`.
-- [ ] **T-020** Given the brief's flat file, when read, then:
+- [x] **T-020** Given the brief's flat file, when read, then:
   - the leading pipe is dropped;
   - the `H` record gives 10 names;
   - each `D` record maps by name: Elena's `Country` is `USA` and her `DOB` is `03051985`
     (DI-01, DI-10).
-- [ ] **T-021** Given a record of type `T`, or a `D` record with 11 fields under a 10-name
+- [x] **T-021** Given a record of type `T`, or a `D` record with 11 fields under a 10-name
   header, when read, then that record gets `RECORD_TYPE_UNKNOWN` or `RECORD_FIELD_COUNT`
   (DQ-04), and the other records continue.
 
