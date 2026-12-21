@@ -762,7 +762,9 @@ The SQL files, in run order:
   - functions both engines run but answer differently: `CONCAT`, `GREATEST`, `LEAST` and
     `DATE_TRUNC`.
 - **The same parameters.** `control.run_context` supplies `run_id`, `as_of_date` and `run_ts`
-  on both engines. There are no session variables.
+  on both engines. Shared files read no session variables. The Snowflake-only load (`sql/11`)
+  reads them; on the trial the runbook (`sql/99`) sets them, and in production the orchestrator
+  does (§22).
 - **The same schema.** `sql/02_tables.sql` is the only DDL: DuckDB gets it through the
   translator (T-028).
 - **The same expectations.** `tests/cases/` and `tests/golden/` feed the pytest suite and,

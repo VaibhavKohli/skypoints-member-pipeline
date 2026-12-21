@@ -70,9 +70,10 @@ also run on DuckDB, locally and in CI (ADR-0003).
   member typing through the functions in `sql/15_parse_functions.sql`, and redemption typing
   inline. A NULL result from a non-empty input is a DQ failure that gets its rule's action; it
   is never accepted silently.
-- Audit columns on every landing, staging and target table: source file (`METADATA$FILENAME`),
+- Audit columns on every landing, staging and target table: source file (the delivered path from
+  the control file, never `METADATA$FILENAME`, which goes to `control.run_file.staged_path`),
   file row number (`METADATA$FILE_ROW_NUMBER`), load timestamp, record hash.
-  The exact names are fixed in `docs/design.md`.
+  The exact names are fixed in `docs/design.md` §14.
 - Upper-case keywords, snake_case unquoted identifiers, explicit column lists, no `SELECT *`.
 - No `CURRENT_DATE()` in transformation logic. Read `as_of_date` and the run timestamp from
   `control.run_context` (one row per run), and store the `as_of_date` used next to `Age` and
