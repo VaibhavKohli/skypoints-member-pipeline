@@ -1,0 +1,11 @@
+case,as_of_date,dob,age
+the day before the birthday,2022-09-12,1990-09-13,31
+the birthday itself,2022-09-13,1990-09-13,32
+the day after the birthday,2022-09-14,1990-09-13,32
+an earlier month but a later day,2022-09-13,1990-08-31,32
+a later month but an earlier day,2022-09-13,1990-10-01,31
+born on the day itself,2022-09-13,2022-09-13,0
+born on 29 February and not yet a year older,2023-02-28,2000-02-29,22
+born on 29 February in a non-leap year,2023-03-01,2000-02-29,23
+born on 29 February in a leap year,2024-02-29,2000-02-29,24
+no date of birth,2022-09-13,,

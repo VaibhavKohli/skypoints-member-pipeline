@@ -13,6 +13,15 @@ from skypoints.db import create_tables
 
 SOURCES = load_sources(ROOT / "config" / "sources.toml")
 CASES_DIR = Path(__file__).parent / "cases"
+DEMO_DELIVERIES = [
+    ROOT / "data" / "demo" / name / "control.json"
+    for name in (
+        "members_20220913",
+        "members_20220914",
+        "redemptions_20240115",
+        "redemptions_20240116",
+    )
+]
 RUN_TS = datetime(2022, 9, 14, 6, 0, tzinfo=UTC)
 
 

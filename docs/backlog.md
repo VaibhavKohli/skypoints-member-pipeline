@@ -304,19 +304,19 @@ Red commit first: `test(staging): the 90/91-day boundary, failing (T-037, red)`.
 
 Files: `sql/31_member_staging.sql`, `sql/02_tables.sql` (`staging.member`), `tests/test_staging.py`,
 `tests/cases/age.csv`, `tests/cases/stale.csv`.
-- [ ] **T-037** (red-first) Given `tests/cases/stale.csv`, when staged, then Stale_Member matches
+- [x] **T-037** (red-first) Given `tests/cases/stale.csv`, when staged, then Stale_Member matches
   every case:
   - 90 days is false, and 91 is true;
   - a flight on `as_of_date` is false;
   - from 2023-12-01, 2024-02-29 is 90 days (false), and 2024-03-01 is true;
   - a NULL flight gives NULL.
-- [ ] **T-038** Given `tests/cases/age.csv`, when `sql/31_member_staging.sql` runs on DuckDB,
+- [x] **T-038** Given `tests/cases/age.csv`, when `sql/31_member_staging.sql` runs on DuckDB,
   then Age matches every case:
   - the day before the birthday, and the birthday itself;
   - a DOB equal to `as_of_date` gives 0;
   - a 29 February DOB is reached on 1 March in a non-leap year;
   - a NULL DOB gives NULL.
-- [ ] **T-039** Given delivery 1 (business date 2022-09-13), when staged, then each row stores
+- [x] **T-039** Given delivery 1 (business date 2022-09-13), when staged, then each row stores
   `as_of_date` 2022-09-13 next to Age and Stale_Member. Vikas (`IND:1`) has Age 23 and
   Stale_Member false (90 days).
 

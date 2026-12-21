@@ -11,9 +11,9 @@ from skypoints.config import ROOT
 from skypoints.control import DeliveryError
 from skypoints.landing import land_delivery
 from skypoints.runlog import FileStatus, RunStatus, finish_run
-from support import RUN_TS, SOURCES, new_database, write_delivery
+from support import DEMO_DELIVERIES, RUN_TS, SOURCES, new_database, write_delivery
 
-DELIVERY_1 = ROOT / "data" / "demo" / "members_20220913" / "control.json"
+DELIVERY_1 = DEMO_DELIVERIES[0]
 USA = "ID,Name,TierCode,EnrollmentDate,FlightDate\r\n1,Sam,PLT,6152022,8202022\r\n"
 
 

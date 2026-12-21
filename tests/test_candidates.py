@@ -7,13 +7,13 @@ import duckdb
 import pytest
 
 from skypoints.candidates import build_member_key, load_member_candidates, type_member
-from skypoints.config import ROOT, ConfigError, FileFormat, KeyScope, SourceConfig
+from skypoints.config import ConfigError, FileFormat, KeyScope, SourceConfig
 from skypoints.landing import land_delivery
 from skypoints.readers.records import RawRecord, Row
 from skypoints.rules import NULL_TOKEN, RECORD_FIELD_COUNT, Finding
-from support import RUN_TS, SOURCES, new_database, write_delivery
+from support import DEMO_DELIVERIES, RUN_TS, SOURCES, new_database, write_delivery
 
-DELIVERY_1 = ROOT / "data" / "demo" / "members_20220913" / "control.json"
+DELIVERY_1 = DEMO_DELIVERIES[0]
 
 
 @pytest.fixture(scope="module")
