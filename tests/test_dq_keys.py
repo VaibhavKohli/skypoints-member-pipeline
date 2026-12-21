@@ -2,9 +2,9 @@
 
 import duckdb
 import pytest
-from support import add_candidate, new_database, read_results, start_run
 
 from skypoints.db import run_sql_file
+from support import add_candidate, new_database, read_results, start_run
 
 
 @pytest.fixture
