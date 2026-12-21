@@ -1,55 +1,132 @@
--- Purpose:     keep the latest record per member (ADR-0001)
--- Deliverable: D3
+-- Purpose:     move the feed's business date, and keep the latest record per member, with Age and
+--              Stale_Member at that date (docs/design.md section 10, ADR-0001, ADR-0004)
+-- Deliverable: D2, D3
 -- Engines:     Snowflake, DuckDB
 -- Runs in:     transaction 2, after sql/31
 -- Inputs:      control.run_context, staging.member
--- Outputs:     core.member_current
+-- Outputs:     control.feed_state, core.member_current
 --
--- Latest record wins, per member_key: extraction time, then Last Flight Date, then file and row,
--- which are unique. Load order never decides, so a late delivery can't replace a newer record.
--- Only the members staged in this run are looked up again, and only changed rows are written.
+-- - Latest record wins, per member_key: extraction time, then Last Flight Date, then file and row,
+--   which are unique. Load order never decides, so a late delivery can't replace a newer record.
+-- - Only the members staged in this run are looked up in staging again. The others keep their
+--   record, but when the date moves their Age and Stale_Member move with it. That is how a member
+--   who stops flying turns stale with no new record.
+-- - Only changed rows are written.
+-- - Age and Stale_Member follow the rules explained in sql/31. tests/cases/age.csv and stale.csv
+--   run against both files.
+
+-- The feed's business date never moves back, so a late delivery leaves it alone.
+MERGE INTO control.feed_state AS target
+USING (
+    SELECT
+        feed,
+        as_of_date AS business_date
+    FROM control.run_context
+) AS source
+    ON target.feed = source.feed
+WHEN MATCHED AND target.business_date < source.business_date
+    THEN UPDATE SET business_date = source.business_date
+WHEN NOT MATCHED THEN INSERT (feed, business_date) VALUES (source.feed, source.business_date);
 
 MERGE INTO core.member_current AS target
 USING (
+    WITH affected AS (
+        SELECT DISTINCT s.member_key
+        FROM control.run_context AS ctx
+        INNER JOIN staging.member AS s ON s.run_id = ctx.run_id
+    ),
+
+    winner AS (
+        SELECT
+            s.member_key,
+            s.key_scope,
+            s.member_id,
+            s.member_name,
+            s.enrollment_date,
+            s.last_flight_date,
+            s.tier_code,
+            s.agent_name,
+            s.state,
+            s.country_code,
+            s.post_code,
+            s.dob,
+            s.active_member,
+            s.member_type,
+            s.source_id,
+            s.source_file,
+            s.file_row_number,
+            s.extracted_at,
+            s.record_hash
+        FROM staging.member AS s
+        INNER JOIN affected AS a ON a.member_key = s.member_key
+        QUALIFY ROW_NUMBER() OVER (
+            PARTITION BY s.member_key
+            ORDER BY
+                s.extracted_at DESC NULLS LAST,
+                s.last_flight_date DESC NULLS LAST,
+                s.source_file DESC NULLS LAST,
+                s.file_row_number DESC NULLS LAST
+        ) = 1
+        UNION ALL
+        -- A member with no new record keeps the one they have.
+        SELECT
+            c.member_key,
+            c.key_scope,
+            c.member_id,
+            c.member_name,
+            c.enrollment_date,
+            c.last_flight_date,
+            c.tier_code,
+            c.agent_name,
+            c.state,
+            c.country_code,
+            c.post_code,
+            c.dob,
+            c.active_member,
+            c.member_type,
+            c.source_id,
+            c.source_file,
+            c.file_row_number,
+            c.extracted_at,
+            c.record_hash
+        FROM core.member_current AS c
+        LEFT JOIN affected AS a ON a.member_key = c.member_key
+        WHERE a.member_key IS NULL
+    )
+
     SELECT
-        s.member_key,
-        s.key_scope,
-        s.member_id,
-        s.member_name,
-        s.enrollment_date,
-        s.last_flight_date,
-        s.tier_code,
-        s.agent_name,
-        s.state,
-        s.country_code,
-        s.post_code,
-        s.dob,
-        s.active_member,
-        s.member_type,
-        s.age,
-        s.stale_member,
-        s.as_of_date,
-        s.source_id,
-        s.source_file,
-        s.file_row_number,
-        s.extracted_at,
-        s.record_hash,
+        w.member_key,
+        w.key_scope,
+        w.member_id,
+        w.member_name,
+        w.enrollment_date,
+        w.last_flight_date,
+        w.tier_code,
+        w.agent_name,
+        w.state,
+        w.country_code,
+        w.post_code,
+        w.dob,
+        w.active_member,
+        w.member_type,
+        YEAR(f.business_date) - YEAR(w.dob)
+            - CASE
+                WHEN MONTH(f.business_date) * 100 + DAY(f.business_date)
+                    < MONTH(w.dob) * 100 + DAY(w.dob) THEN 1
+                ELSE 0
+            END AS age,
+        f.business_date - w.last_flight_date > 90 AS stale_member,
+        f.business_date AS as_of_date,
+        w.source_id,
+        w.source_file,
+        w.file_row_number,
+        w.extracted_at,
+        w.record_hash,
         ctx.run_ts AS load_ts,
         ctx.run_id
-    FROM control.run_context AS ctx
-    INNER JOIN (
-        SELECT DISTINCT run_id, member_key
-        FROM staging.member
-    ) AS affected ON affected.run_id = ctx.run_id
-    INNER JOIN staging.member AS s ON s.member_key = affected.member_key
-    QUALIFY ROW_NUMBER() OVER (
-        PARTITION BY s.member_key
-        ORDER BY
-            s.extracted_at DESC NULLS LAST,
-            s.last_flight_date DESC NULLS LAST,
-            s.source_file DESC NULLS LAST,
-            s.file_row_number DESC NULLS LAST
-    ) = 1
+    FROM winner AS w
+    INNER JOIN control.feed_state AS f ON f.feed = 'members'
+    CROSS JOIN control.run_context AS ctx
 ) AS source
     ON target.member_key = source.member_key
 WHEN MATCHED AND (

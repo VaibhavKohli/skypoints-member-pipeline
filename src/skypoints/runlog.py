@@ -51,7 +51,8 @@ def start_run(
     )
     con.execute(
         "INSERT INTO control.run_log (run_id, feed, delivery_id, control_file, business_date,"
-        " run_ts, status, date_advanced) VALUES (?, ?, ?, ?, ?, ?, ?, FALSE)",
+        " run_ts, status, date_advanced, feed_business_date) SELECT ?, ?, ?, ?, ?, ?, ?, FALSE,"
+        " MAX(business_date) FROM control.feed_state WHERE feed = ?",
         [
             run.run_id,
             delivery.feed,
@@ -60,14 +61,22 @@ def start_run(
             delivery.business_date,
             run_ts,
             RunStatus.REJECTED,
+            delivery.feed,
         ],
     )
     return run
 
 
 def finish_run(con: duckdb.DuckDBPyConnection, run: Run, status: RunStatus) -> None:
-    """Record how the run ended."""
-    con.execute("UPDATE control.run_log SET status = ? WHERE run_id = ?", [status, run.run_id])
+    """Record how the run ended, and whether it moved its feed's business date."""
+    con.execute(
+        "UPDATE control.run_log SET status = ?,"
+        " date_advanced = latest.business_date IS DISTINCT FROM feed_business_date,"
+        " feed_business_date = latest.business_date"
+        " FROM (SELECT MAX(business_date) AS business_date FROM control.feed_state"
+        " WHERE feed = ?) AS latest WHERE run_id = ?",
+        [status, run.delivery.feed, run.run_id],
+    )
 
 
 def find_loaded_sha256(con: duckdb.DuckDBPyConnection, path: str) -> str | None:

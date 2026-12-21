@@ -427,12 +427,12 @@ Files: `sql/40_member_current.sql`, `sql/02_tables.sql` (`control.feed_state`),
 
 The feed's business date is the latest business date among its succeeded runs. A file rejected by
 DQ-01 doesn't hold it back: the DQ summary shows the rejected file, and C38 would freeze the date.
-- [ ] **T-057** (red-first) Given delivery 1 (2022-09-13) and then delivery 2 (2022-09-14, Elena
+- [x] **T-057** (red-first) Given delivery 1 (2022-09-13) and then delivery 2 (2022-09-14, Elena
   only), when run, then:
   - Vikas is not stale after delivery 1 (90 days);
   - he is stale after delivery 2 (91 days), with no new Vikas record;
   - every `core.member_current` row has `as_of_date` 2022-09-14.
-- [ ] **T-059** Given delivery 2 loaded before delivery 1, when both run, then the business date
+- [x] **T-059** Given delivery 2 loaded before delivery 1, when both run, then the business date
   stays 2022-09-14, and delivery 1's records still compete by `extracted_at`.
 
 ### C38 · EXTRA · `feat(conformed): freeze the business date when a file is rejected (T-058)`

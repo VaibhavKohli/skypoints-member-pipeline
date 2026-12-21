@@ -32,9 +32,14 @@ def read_cases(name: str) -> list[dict[str, str]]:
         return list(csv.DictReader(file))
 
 
+def connect() -> duckdb.DuckDBPyConnection:
+    """Open an empty in-memory database. One thread is the fastest for a handful of rows."""
+    return duckdb.connect(config={"threads": 1})
+
+
 def new_database() -> duckdb.DuckDBPyConnection:
-    """Create an empty in-memory database with every table and the reference data."""
-    con = duckdb.connect()
+    """Create an in-memory database with every table and the reference data."""
+    con = connect()
     create_tables(con)
     con.execute(render_reference_data())
     return con

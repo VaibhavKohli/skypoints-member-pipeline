@@ -10,7 +10,7 @@ from skypoints.config import ConfigError
 from skypoints.db import SQL_DIR
 from skypoints.pipeline import run_delivery
 from skypoints.runlog import RunStatus
-from support import DEMO_DELIVERIES, RUN_TS, write_delivery
+from support import DEMO_DELIVERIES, RUN_TS, connect, write_delivery
 
 # The brief's flat file has five members with Agent_Name Sam. Its own staging example keeps one.
 LOSE_AGENT_NAMES = "UPDATE staging.member SET agent_name = NULL WHERE member_name <> 'Elena';"
@@ -38,7 +38,7 @@ def read_summary(con: duckdb.DuckDBPyConnection, run_id: str) -> dict[str, int]:
 def test_t050_given_delivery_1_when_the_run_ends_then_the_summary_has_a_count_for_every_rule() -> (
     None
 ):
-    con = duckdb.connect()
+    con = connect()
 
     result = run_delivery(con, DEMO_DELIVERIES[0], RUN_TS)
 
@@ -51,7 +51,7 @@ def test_t050_given_delivery_1_when_the_run_ends_then_the_summary_has_a_count_fo
 
 
 def test_t050_given_delivery_1_when_the_run_ends_then_the_run_log_tables_are_written() -> None:
-    con = duckdb.connect()
+    con = connect()
 
     run_delivery(con, DEMO_DELIVERIES[0], RUN_TS)
 
@@ -110,18 +110,24 @@ def test_t050_given_delivery_1_when_the_run_ends_then_the_run_log_tables_are_wri
 def test_t051_t052_given_a_staging_step_that_loses_data_when_the_run_ends_then_it_is_rejected(
     statement: str, rule_id: str, reason_code: str, field: str, detail: str, tmp_path: Path
 ) -> None:
-    con = duckdb.connect()
+    con = connect()
 
     result = run_delivery(
         con, DEMO_DELIVERIES[0], RUN_TS, sql_dir=break_staging(tmp_path, statement)
     )
 
     assert result.status is RunStatus.REJECTED
-    assert con.execute("SELECT run_id, status FROM control.run_log").fetchall() == [
-        ("R0001", "REJECTED")
-    ]
+    assert con.execute(
+        "SELECT run_id, status, date_advanced, feed_business_date FROM control.run_log"
+    ).fetchall() == [("R0001", "REJECTED", False, None)]
     # Nothing beyond landing is kept, but the run still says why.
-    for table in ("staging.member_candidate", "staging.member", "dq.quarantine"):
+    for table in (
+        "staging.member_candidate",
+        "staging.member",
+        "dq.quarantine",
+        "core.member_current",
+        "control.feed_state",
+    ):
         assert con.execute(f"SELECT COUNT(*) FROM {table}").fetchone() == (0,), table
     assert con.execute("SELECT COUNT(*) FROM landing.member_record").fetchone() == (18,)
     assert con.execute("SELECT table_name FROM control.run_layer_count").fetchall() == [
@@ -136,7 +142,7 @@ def test_t051_t052_given_a_staging_step_that_loses_data_when_the_run_ends_then_i
 
 
 def test_t050_given_a_null_token_when_reconciled_then_it_is_no_lost_value(tmp_path: Path) -> None:
-    con = duckdb.connect()
+    con = connect()
     header = "ID,Name,TierCode,EnrollmentDate,FlightDate"
     usa = f"{header}\n1,Sam,NULL,6152022,\n2,Ann,GLD,1052022,NULL\n"
     control = write_delivery(tmp_path, "d1", {"USA.csv": ("USA", usa)})
@@ -149,7 +155,7 @@ def test_t050_given_a_null_token_when_reconciled_then_it_is_no_lost_value(tmp_pa
 
 
 def test_t050_given_a_rejected_file_when_the_run_ends_then_the_others_load(tmp_path: Path) -> None:
-    con = duckdb.connect()
+    con = connect()
     usa = "ID,Name,TierCode,EnrollmentDate,FlightDate\n1,Sam,PLT,6152022,8202022\n"
     files = {"USA.csv": ("USA", usa), "UK.csv": ("UK", usa)}
 
@@ -170,15 +176,13 @@ def test_t003_given_a_bad_config_when_a_run_starts_then_it_stops_before_reading_
     config.write_text("[NZL]\n", encoding="utf-8")
 
     with pytest.raises(ConfigError, match="^NZL: missing key"):
-        run_delivery(
-            duckdb.connect(), tmp_path / "no-such-control.json", RUN_TS, config_path=config
-        )
+        run_delivery(connect(), tmp_path / "no-such-control.json", RUN_TS, config_path=config)
 
 
 def test_t050_given_a_delivery_with_no_files_when_run_then_it_succeeds_with_zero_counts(
     tmp_path: Path,
 ) -> None:
-    con = duckdb.connect()
+    con = connect()
 
     result = run_delivery(con, write_delivery(tmp_path, "d1", {}), RUN_TS, root=tmp_path)
 
@@ -197,7 +201,7 @@ def test_t050_given_a_delivery_with_no_files_when_run_then_it_succeeds_with_zero
 def test_t050_given_an_error_in_the_sql_when_the_run_stops_then_it_counts_as_rejected(
     tmp_path: Path,
 ) -> None:
-    con = duckdb.connect()
+    con = connect()
 
     with pytest.raises(duckdb.Error):
         run_delivery(
