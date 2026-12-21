@@ -1,0 +1,42 @@
+[build-system]
+# Build-time only: pip needs a backend to install the package (docs/design.md §19).
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skypoints"
+version = "0.1.0"
+description = "Member and redemption data pipeline for the SkyPoints airline loyalty program."
+requires-python = ">=3.11"
+dependencies = ["duckdb==2.0.1"]
+
+[project.optional-dependencies]
+dev = ["mypy==2.5.0", "pytest==9.2.0", "ruff==0.17.8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-config", "--strict-markers"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# Beyond the usual errors, imports and upgrades, these check rules in .claude/rules/python.md:
+# ANN type hints on every signature, BLE no blind except, DTZ no today() or naive now(),
+# T20 no print outside the CLI.
+select = ["E", "W", "F", "I", "B", "UP", "ANN", "BLE", "DTZ", "T20"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/skypoints/cli.py" = ["T20"]
+"tasks.py" = ["T20"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "src"
+files = ["src", "tests", "tasks.py"]

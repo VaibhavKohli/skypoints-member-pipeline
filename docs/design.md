@@ -825,6 +825,7 @@ the same command as locally.
 | `pytest` | dev | the test runner for the TDD workflow (`AGENTS.md`) | exact |
 | `ruff` | dev | lint and format (`AGENTS.md`) | exact |
 | `mypy` | dev | type checks (`AGENTS.md`) | exact |
+| `setuptools` | build-time only | pip needs a build backend to install the package; the pinned one is used only in pip's temporary build environment, never at runtime | `84.2.1`, in `[build-system]` |
 
 **Everything else is the standard library:**
 - `csv`, `json`, `tomllib`, `zipfile` and `xml.etree` (the xlsx reader);

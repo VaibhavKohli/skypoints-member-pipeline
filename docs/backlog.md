@@ -43,15 +43,17 @@ The TDD backlog for Phases 2 and 3.
 
 ## 1. Scaffold and tooling
 
-### C01 · MVP · `chore: scaffold the package, tasks.py, Makefile and CI (T-001)`
+### C01 · MVP · `chore: scaffold the package, tasks.py, Makefile and CI (T-001, T-081)`
 Files: `pyproject.toml`, `tasks.py`, `Makefile`, `.github/workflows/ci.yml` (Ubuntu 3.11 and
 3.13, Windows 3.13), `.gitignore` (`out/`), `src/skypoints/__init__.py`,
-`src/skypoints/__main__.py`, `src/skypoints/cli.py`, `tests/test_cli.py`.
+`src/skypoints/__main__.py`, `src/skypoints/cli.py`, `tests/test_cli.py`, `tests/test_tasks.py`.
 
 `pyproject.toml` pins `duckdb==2.0.1` (it needs Python 3.11 or later), pytest, ruff and mypy;
 ruff targets `py311`, and mypy 3.11.
-- [ ] **T-001** Given the package installed by `python tasks.py setup`, when
+- [x] **T-001** Given the package installed by `python tasks.py setup`, when
   `python -m skypoints --version` runs, then it prints the version and exits 0.
+- [x] **T-081** (characterisation) Given one tool that fails, when `python tasks.py check` runs,
+  then the other tools still run and it exits 1. CI relies on this.
 
 ## 2. Source configs and parsing
 
@@ -513,8 +515,8 @@ Files: `src/skypoints/render.py`, `sql/95_check_cases.sql`, `sql/96_check_golden
 ## 10. Docs and demo
 
 ### C36 · MVP · `feat(cli): run, show and demo commands for the live demo (T-080)`
-Files: `src/skypoints/cli.py`, `tasks.py` (`demo`), `.github/workflows/ci.yml` (demo smoke step),
-`tests/test_cli.py`.
+Files: `src/skypoints/cli.py`, `tasks.py` and `Makefile` (`demo`), `.github/workflows/ci.yml` (demo
+smoke step), `tests/test_cli.py`.
 - [ ] **T-080** Given a fresh local database, when `python tasks.py demo` runs, then it:
   - resets `out/skypoints.duckdb`;
   - runs the four deliveries and then delivery 1 again;

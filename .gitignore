@@ -7,10 +7,14 @@ review/
 
 # Python
 .venv/
+*.egg-info/
 __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+
+# Pipeline output: the local DuckDB database
+out/
 
 # Secrets and personal settings
 .env
