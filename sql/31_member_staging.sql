@@ -1,0 +1,13 @@
+-- Purpose:     stage this run's member candidates, with Age and Stale_Member (docs/design.md
+--              section 8)
+-- Deliverable: D2
+-- Engines:     Snowflake, DuckDB
+-- Runs in:     transaction 2
+-- Inputs:      control.run_context, staging.member_candidate
+-- Outputs:     staging.member
+--
+-- - Age: completed years on as_of_date. A 29 February birthday is reached on 1 March in a
+--   non-leap year (A10). DATEDIFF('year', ...) would count year boundaries, not birthdays.
+-- - Stale_Member: more than 90 days since the last flight (A9). NULL when the date is missing.
+-- - sql/40 derives both again at the feed's business date, by the same rules. The case tables in
+--   tests/cases/ (age.csv, stale.csv) run against both files, which keeps them in step.

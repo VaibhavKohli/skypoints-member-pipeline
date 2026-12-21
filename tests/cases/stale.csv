@@ -1,0 +1,9 @@
+case,as_of_date,last_flight_date,stale_member
+90 days is not stale,2022-09-13,2022-06-15,false
+91 days is stale,2022-09-14,2022-06-15,true
+a flight on the day itself,2022-09-13,2022-09-13,false
+90 days across a leap day,2024-02-29,2023-12-01,false
+91 days across a leap day,2024-03-01,2023-12-01,true
+90 days without a leap day,2023-03-01,2022-12-01,false
+years ago,2022-09-13,2012-10-13,true
+no flight date,2022-09-13,,

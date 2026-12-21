@@ -3,12 +3,12 @@
 import csv
 import json
 from collections.abc import Mapping
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time
 from pathlib import Path
 
 import duckdb
 
-from skypoints.config import ROOT, load_sources
+from skypoints.config import MEMBER_FIELDS, ROOT, load_sources
 from skypoints.db import create_tables
 
 SOURCES = load_sources(ROOT / "config" / "sources.toml")
@@ -66,3 +66,63 @@ def write_delivery(
         encoding="utf-8",
     )
     return control
+
+
+def start_run(
+    con: duckdb.DuckDBPyConnection,
+    *,
+    run_id: str = "R0001",
+    feed: str = "members",
+    as_of_date: str = "2022-09-13",
+) -> None:
+    """Set the current run's parameters, which the shared SQL reads."""
+    con.execute("DELETE FROM control.run_context")
+    con.execute(
+        "INSERT INTO control.run_context (run_id, feed, delivery_id, as_of_date, run_ts)"
+        " VALUES (?, ?, 'd1', ?, ?)",
+        [run_id, feed, as_of_date, RUN_TS.replace(tzinfo=None)],
+    )
+
+
+def add_candidate(con: duckdb.DuckDBPyConnection, **values: object) -> None:
+    """Insert a candidate of the current run. It is valid, except for the values given here."""
+    run = con.execute(
+        "SELECT run_id, delivery_id, as_of_date, run_ts FROM control.run_context"
+    ).fetchone()
+    count = con.execute("SELECT COUNT(*) FROM staging.member_candidate").fetchone()
+    assert run is not None
+    assert count is not None
+    run_id, delivery_id, as_of_date, run_ts = run
+    row: dict[str, object] = {
+        "run_id": run_id,
+        "delivery_id": delivery_id,
+        "source_id": "FLAT",
+        "source_file": "members.txt",
+        "file_sha256": "0" * 64,
+        "file_row_number": count[0] + 2,
+        "raw_record": "",
+        "extracted_at": datetime.combine(as_of_date, time(18)),
+        "business_date": as_of_date,
+        "load_ts": run_ts,
+        "record_hash": "0" * 64,
+        "key_scope": "GLOBAL",
+        "member_id": "1",
+        "member_name": "Sam",
+        "enrollment_date": "2020-01-01",
+        "last_flight_date": "2012-10-13",
+        "tier_code": "GLD",
+        "agent_name": "Lee",
+        "state": "CA",
+        "country": "USA",
+        "dob": "1985-03-05",
+        "active_member": "A",
+    } | values
+    for field in MEMBER_FIELDS:
+        row.setdefault(f"{field}_raw", row.get(field))
+    if row["member_id"] is not None:
+        row.setdefault("member_key", f"{row['key_scope']}:{row['member_id']}")
+    con.execute(
+        f"INSERT INTO staging.member_candidate ({', '.join(row)})"
+        f" VALUES ({', '.join('?' * len(row))})",
+        list(row.values()),
+    )

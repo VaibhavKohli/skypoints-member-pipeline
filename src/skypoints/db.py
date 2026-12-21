@@ -38,3 +38,9 @@ def create_tables(con: duckdb.DuckDBPyConnection, sql_dir: Path = SQL_DIR) -> No
     for schema in SCHEMAS:
         con.execute(f"CREATE SCHEMA IF NOT EXISTS {schema}")
     con.execute(translate_ddl((sql_dir / "02_tables.sql").read_text(encoding="utf-8")))
+
+
+def run_sql_file(con: duckdb.DuckDBPyConnection, name: str, sql_dir: Path = SQL_DIR) -> None:
+    """Run a shared SQL file, unchanged, statement by statement."""
+    for statement in con.extract_statements((sql_dir / name).read_text(encoding="utf-8")):
+        con.execute(statement)

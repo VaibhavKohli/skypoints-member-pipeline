@@ -132,6 +132,42 @@ CREATE OR ALTER TABLE staging.member_candidate (
 COMMENT = 'One row per data record per run. For a per-country file, country_raw is from its config';
 
 -- ---------------------------------------------------------------------------------------------
+-- Staging: every accepted member record, with Age and Stale_Member at its delivery's business
+-- date (D2). It is the typed history that core.member_current is built from
+-- ---------------------------------------------------------------------------------------------
+
+CREATE OR ALTER TABLE staging.member (
+    member_key VARCHAR(39) NOT NULL,
+    key_scope VARCHAR(20) NOT NULL,
+    member_id VARCHAR(18) NOT NULL,
+    member_name VARCHAR(255) NOT NULL,
+    enrollment_date DATE NOT NULL,
+    last_flight_date DATE,
+    tier_code VARCHAR(5),
+    agent_name VARCHAR(255),
+    state VARCHAR(5),
+    country_code VARCHAR(5) NOT NULL,
+    post_code VARCHAR(10),
+    dob DATE,
+    active_member VARCHAR(1),
+    member_type VARCHAR(1),
+    age INTEGER,
+    stale_member BOOLEAN,
+    as_of_date DATE NOT NULL,
+    delivery_id VARCHAR(255) NOT NULL,
+    source_id VARCHAR(20) NOT NULL,
+    source_file VARCHAR NOT NULL,
+    file_row_number BIGINT NOT NULL,
+    extracted_at TIMESTAMP_NTZ NOT NULL,
+    business_date DATE NOT NULL,
+    record_hash VARCHAR(64) NOT NULL,
+    load_ts TIMESTAMP_NTZ NOT NULL,
+    run_id VARCHAR(20) NOT NULL,
+    CONSTRAINT pk_member PRIMARY KEY (source_file, file_row_number)
+)
+COMMENT = 'One row per accepted member record. A path loads once, so its rows are unique';
+
+-- ---------------------------------------------------------------------------------------------
 -- DQ: every rule's results (docs/dq_rules.md). Raw values can be personal data, so access to this
 -- schema is restricted (docs/design.md section 21)
 -- ---------------------------------------------------------------------------------------------
