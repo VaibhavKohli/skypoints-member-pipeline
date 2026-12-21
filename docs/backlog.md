@@ -375,16 +375,16 @@ Files: `sql/80_reconciliation.sql`, `sql/81_dq_summary.sql`, `src/skypoints/pipe
 
 This is the first heading that loads the source configs in a run, so T-003's "before any file is
 read" gets its test here: with a bad config, the run stops before it opens a delivery's files.
-- [ ] **T-050** Given delivery 1, when the run ends, then:
+- [x] **T-050** Given delivery 1, when the run ends, then:
   - DQ-22 passes: per file, data records = candidates = staged + quarantined;
   - the run log tables are written;
   - `dq.dq_summary` lists the 23 rules the MVP builds (DQ-01 to DQ-16, DQ-18 to DQ-23, DQ-27):
     DQ-02 1, DQ-06 1, DQ-07 4, DQ-09 1, DQ-10 4, DQ-12 2, and 0 for the rest. It leaves out DQ-17,
     DQ-24, DQ-25 and DQ-26, because a 0 would claim a check that never ran.
-- [ ] **T-051** Given a staging step that loses `agent_name` for 4 of 5 rows, as the brief's
+- [x] **T-051** Given a staging step that loses `agent_name` for 4 of 5 rows, as the brief's
   staging example does (DI-07), when the run ends, then DQ-23 (`RECON_COLUMN_LOSS`) rejects the
   run. Nothing beyond landing is kept, and the business date doesn't move.
-- [ ] **T-052** Given a count mismatch between candidates and staged plus quarantined records,
+- [x] **T-052** Given a count mismatch between candidates and staged plus quarantined records,
   when the run ends, then DQ-22 (`RECON_ROW_COUNT`) rejects the run, and `control.run_log`
   says `REJECTED`.
 

@@ -8,6 +8,7 @@ from enum import StrEnum
 import duckdb
 
 from skypoints.control import DeliveredFile, Delivery
+from skypoints.db import LayerCounts
 from skypoints.rules import Finding
 
 
@@ -151,3 +152,43 @@ def log_file(
             reason_code,
         ],
     )
+
+
+def log_layer_counts(con: duckdb.DuckDBPyConnection, run: Run, counts: LayerCounts) -> None:
+    """Record how many rows the run wrote to each data table. The logs themselves aren't data."""
+    con.executemany(
+        "INSERT INTO control.run_layer_count (run_id, table_name, rows_inserted, rows_updated,"
+        " rows_deleted) VALUES (?, ?, ?, ?, ?)",
+        [
+            [run.run_id, table, count.inserted, count.updated, count.deleted]
+            for table, count in sorted(counts.items())
+            if not table.startswith("control.") and table not in {"dq.dq_result", "dq.dq_summary"}
+        ],
+    )
+
+
+def rejects_run(con: duckdb.DuckDBPyConnection, run: Run) -> bool:
+    """Whether reconciliation found something that rejects the run (DQ-22, DQ-23)."""
+    return (
+        con.execute(
+            "SELECT 1 FROM dq.dq_result WHERE run_id = ? AND rule_id IN ('DQ-22', 'DQ-23') LIMIT 1",
+            [run.run_id],
+        ).fetchone()
+        is not None
+    )
+
+
+def roll_back_run(con: duckdb.DuckDBPyConnection, run: Run) -> None:
+    """Undo everything the open transaction published, but keep what the DQ rules found.
+
+    A rejected run still says why it was rejected (`dq.dq_result`, `dq.dq_summary`).
+    """
+    kept = {
+        table: con.execute(f"SELECT * FROM {table} WHERE run_id = ?", [run.run_id]).fetchall()
+        for table in ("dq.dq_result", "dq.dq_summary")
+    }
+    con.rollback()
+    con.begin()
+    for table, rows in kept.items():
+        if rows:
+            con.executemany(f"INSERT INTO {table} VALUES ({', '.join('?' * len(rows[0]))})", rows)

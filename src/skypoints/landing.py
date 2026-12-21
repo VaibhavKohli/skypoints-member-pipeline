@@ -11,6 +11,7 @@ import duckdb
 
 from skypoints.config import ROOT, FileFormat, SourceConfig
 from skypoints.control import DeliveredFile, DeliveryError, Feed, read_control, to_utc
+from skypoints.db import LayerCounts, RowCounts
 from skypoints.header import check_header
 from skypoints.readers import read_file, split_records
 from skypoints.readers.records import RawFile, ReadError
@@ -46,23 +47,30 @@ def land_delivery(
     sources: Mapping[str, SourceConfig],
     run_ts: datetime,
     root: Path = ROOT,
+    counts: LayerCounts | None = None,
 ) -> tuple[Run, list[InboxFile]]:
     """Read a delivery, start its run and land its files, all in one transaction.
 
     Every file is read and checked first, so a delivery that can't run lands nothing and raises
-    DeliveryError. A rejected file's records still land; they go no further.
+    DeliveryError. A rejected file's records still land; they go no further. Adds the rows it
+    lands to `counts`.
     """
     delivery = read_control(control_path)
     in_inbox = control_path.is_relative_to(root)
     control_file = (control_path.relative_to(root) if in_inbox else control_path).as_posix()
     files = [_read_inbox_file(con, file, delivery.feed, sources, root) for file in delivery.files]
 
+    if counts is None:
+        counts = LayerCounts(RowCounts)
+    is_member_feed = delivery.feed is Feed.MEMBERS
+    table = "landing.member_record" if is_member_feed else "landing.redemption_record"
+    landed = counts[table]
     con.begin()
     try:
         run = start_run(con, delivery, control_file, to_utc(run_ts))
         for file in files:
             if file.status is not FileStatus.SKIPPED:
-                _land_records(con, run, file)
+                landed.inserted += _land_records(con, run, file, table)
             log_file(
                 con,
                 run,
@@ -134,14 +142,15 @@ def _read_records(
     return raw, len(table.rows), check_header(source, table.header)
 
 
-def _land_records(con: duckdb.DuckDBPyConnection, run: Run, file: InboxFile) -> None:
-    """Insert the records that landing doesn't hold yet. A rejected run may have landed them."""
-    table = "member_record" if run.delivery.feed is Feed.MEMBERS else "redemption_record"
+def _land_records(con: duckdb.DuckDBPyConnection, run: Run, file: InboxFile, table: str) -> int:
+    """Insert the records that landing doesn't hold yet, and return how many.
+
+    A rejected run may have landed them already.
+    """
     landed = {
         row[0]
         for row in con.execute(
-            f"SELECT file_row_number FROM landing.{table}"
-            " WHERE source_file = ? AND file_sha256 = ?",
+            f"SELECT file_row_number FROM {table} WHERE source_file = ? AND file_sha256 = ?",
             [file.delivered.path, file.sha256],
         ).fetchall()
     }
@@ -164,8 +173,9 @@ def _land_records(con: duckdb.DuckDBPyConnection, run: Run, file: InboxFile) -> 
     ]
     if rows:  # executemany refuses an empty list
         con.executemany(
-            f"INSERT INTO landing.{table} (run_id, delivery_id, source_id, source_file,"
+            f"INSERT INTO {table} (run_id, delivery_id, source_id, source_file,"
             " file_sha256, file_row_number, raw_record, extracted_at, business_date, load_ts,"
             " record_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             rows,
         )
+    return len(rows)

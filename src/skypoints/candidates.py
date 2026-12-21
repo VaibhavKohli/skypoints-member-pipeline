@@ -66,14 +66,14 @@ def type_member(source: SourceConfig, row: Row, *, date1904: bool) -> MemberCand
     return MemberCandidate(row.record, build_member_key(source, member_id), values, findings)
 
 
-def load_member_candidates(con: duckdb.DuckDBPyConnection, run: Run, file: InboxFile) -> None:
-    """Type a landed file's data records into staging.member_candidate.
+def load_member_candidates(con: duckdb.DuckDBPyConnection, run: Run, file: InboxFile) -> int:
+    """Type a landed file's data records into staging.member_candidate. Returns how many.
 
     A skipped file was typed by the run that loaded it, and a rejected one goes no further than
     landing, so neither has candidates.
     """
     if file.status is not FileStatus.LOADED or file.source is None:
-        return
+        return 0
     candidates = [
         type_member(file.source, row, date1904=file.raw.date1904)
         for row in split_records(_read_landed(con, file), file.source.format).rows
@@ -99,6 +99,7 @@ def load_member_candidates(con: duckdb.DuckDBPyConnection, run: Run, file: Inbox
             for finding in candidate.findings
         ],
     )
+    return len(candidates)
 
 
 def _read_landed(con: duckdb.DuckDBPyConnection, file: InboxFile) -> list[RawRecord]:

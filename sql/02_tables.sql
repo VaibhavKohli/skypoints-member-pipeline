@@ -207,6 +207,17 @@ CREATE OR ALTER TABLE dq.quarantine (
 )
 COMMENT = 'Withheld records: one row per result with action quarantine, with the record itself';
 
+CREATE OR ALTER TABLE dq.dq_summary (
+    run_id VARCHAR(20) NOT NULL,
+    feed VARCHAR(20) NOT NULL,
+    rule_id VARCHAR(5) NOT NULL,
+    rule_name VARCHAR(100) NOT NULL,
+    action VARCHAR(11) NOT NULL,
+    result_count BIGINT NOT NULL,
+    CONSTRAINT pk_dq_summary PRIMARY KEY (run_id, rule_id)
+)
+COMMENT = 'One row per built rule per run, zero counts included. Counts only, no member values';
+
 -- ---------------------------------------------------------------------------------------------
 -- Reference data, loaded from seeds/ in every prepare step (sql/03)
 -- ---------------------------------------------------------------------------------------------
