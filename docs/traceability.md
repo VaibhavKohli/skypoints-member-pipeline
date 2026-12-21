@@ -55,7 +55,7 @@ Each deliverable and each data issue mapped to its design, its planned files and
 | DI-11 | State kept as received; length 5 at most | DQ-15 | T-047 |
 | DI-12 | Flattened; strict dates; duplicates and status checked | DQ-14, DQ-18, DQ-19, DQ-20 | T-022, T-023, T-067, T-068, T-070, T-071 |
 | DI-13 | The demo loads the brief's flat file; orphans warn | DQ-21 | T-072, T-073, T-076 |
-| DI-14 | Source configs; header checks | DQ-01, DQ-02, DQ-03 | T-002, T-003, T-082, T-010 to T-013 |
+| DI-14 | Source configs; header checks | DQ-01, DQ-02, DQ-03 | T-002, T-003, T-082, T-088, T-010 to T-013 |
 | DI-15 | The country of a per-country file comes from its config | DQ-12, DQ-13 | T-035 |
 | DI-16 | Configs list the columns each source provides; a missing DOB warns | DQ-02, DQ-07 | T-012, T-041 |
 | DI-17 | Source-scoped keys (ADR-0001) | DQ-16, DQ-17 | T-035, T-048, T-056 |

@@ -29,6 +29,9 @@ MEMBER_FIELDS = frozenset(
 REDEMPTION_FIELDS = frozenset(
     {"member_id", "feed_date", "txn_id", "txn_date", "partner", "miles_redeemed", "status"}
 )
+# The fields a record can't do without: DQ-05 for members, DQ-18 and DQ-19 for redemptions.
+MANDATORY_MEMBER_FIELDS = frozenset({"member_name", "member_id", "enrollment_date"})
+MANDATORY_REDEMPTION_FIELDS = REDEMPTION_FIELDS - {"partner", "status"}
 DATE_FIELDS = frozenset({"enrollment_date", "last_flight_date", "dob", "feed_date", "txn_date"})
 
 
@@ -76,6 +79,16 @@ class SourceConfig:
     country: str | None  # None when the records carry their own country, or have none
     columns: Mapping[str, ColumnConfig]  # by the source's own column name
 
+    def column_for(self, field: str) -> str:
+        """Return the source's own name for a canonical field that it maps."""
+        return next(name for name, column in self.columns.items() if column.field == field)
+
+    def date_format_for(self, field: str) -> DateFormat:
+        """Return the format of a date field that the source maps."""
+        date_format = self.columns[self.column_for(field)].date_format
+        assert date_format is not None  # load_sources requires one for every date field
+        return date_format
+
 
 def load_sources(path: Path) -> dict[str, SourceConfig]:
     """Load every source config, by source ID.
@@ -92,7 +105,8 @@ def _build_source(source_id: str, source: dict[str, Any]) -> SourceConfig:
         source_id, source, required={"format", "key_scope", "columns"}, optional={"country"}
     )
     file_format = _parse_choice(source_id, "format", source["format"], FileFormat)
-    known_fields = REDEMPTION_FIELDS if file_format is FileFormat.JSON else MEMBER_FIELDS
+    is_json = file_format is FileFormat.JSON
+    known_fields = REDEMPTION_FIELDS if is_json else MEMBER_FIELDS
 
     columns: dict[str, ColumnConfig] = {}
     mapped_from: dict[str, str] = {}
@@ -107,10 +121,17 @@ def _build_source(source_id: str, source: dict[str, Any]) -> SourceConfig:
         mapped_from[config.field] = name
         columns[name] = config
 
+    key_scope = _parse_choice(source_id, "key_scope", source["key_scope"], KeyScope)
+
+    mandatory = MANDATORY_REDEMPTION_FIELDS if is_json else MANDATORY_MEMBER_FIELDS
+    if missing := mandatory - mapped_from.keys():
+        fields = ", ".join(sorted(missing))
+        raise ConfigError(f"{source_id}: no column maps to a mandatory field: {fields}")
+
     return SourceConfig(
         source_id=source_id,
         format=file_format,
-        key_scope=_parse_choice(source_id, "key_scope", source["key_scope"], KeyScope),
+        key_scope=key_scope,
         country=source.get("country"),
         columns=columns,
     )

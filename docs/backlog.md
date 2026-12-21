@@ -160,11 +160,13 @@ Files: `src/skypoints/readers/flat_reader.py`, `tests/test_reader_flat.py`.
 
 ### C09 · MVP · `feat(readers): read redemption documents, one per line or an array (T-022, T-023)`
 Files: `src/skypoints/readers/json_reader.py`, `tests/test_reader_json.py`.
-- [ ] **T-022** Given the brief's document on one line, when read, then one document, with
+- [x] **T-022** Given the brief's document on one line, when read, then one document, with
   `member_id` `223457` (a string), `feed_date` `20240115` and two redemptions.
-- [ ] **T-023** Given a top-level array, when read, then each element is a document (A14).
+- [x] **T-023** Given a top-level array, when read, then each element is a document (A14).
   Given an invalid line, a document without `redemptions`, or a numeric `member_id`, then that
   document gets `JSON_INVALID` (DQ-18), and the others continue.
+- [x] **T-088** (added while building) Given a source config with no column for a mandatory field, when
+  loaded, then a `ConfigError` names the field. The JSON reader looks its fields up by config.
 
 ## 3. Landing
 

@@ -224,3 +224,29 @@ def test_t082_given_an_unusable_config_when_loaded_then_config_error_says_where(
         load_nzl(tmp_path, columns, settings)
 
     assert str(error.value) == message
+
+
+@pytest.mark.parametrize(
+    ("settings", "columns", "missing"),
+    [
+        pytest.param(
+            NZL_SETTINGS,
+            'Name = { field = "member_name" }\nID = { field = "member_id" }',
+            "enrollment_date",
+            id="member-source",
+        ),
+        pytest.param(
+            'format = "json"\nkey_scope = "global"',
+            'member = { field = "member_id" }\ntxn = { field = "txn_id" }',
+            "feed_date, miles_redeemed, txn_date",
+            id="redemption-source",
+        ),
+    ],
+)
+def test_t088_given_no_column_for_a_mandatory_field_when_loaded_then_config_error_names_it(
+    settings: str, columns: str, missing: str, tmp_path: Path
+) -> None:
+    with pytest.raises(ConfigError) as error:
+        load_nzl(tmp_path, columns, settings)
+
+    assert str(error.value) == f"NZL: no column maps to a mandatory field: {missing}"
