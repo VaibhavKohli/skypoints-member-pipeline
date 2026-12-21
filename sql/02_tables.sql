@@ -64,6 +64,13 @@ CREATE OR ALTER TABLE control.run_layer_count (
 )
 COMMENT = 'One row per data table per run, zeros included';
 
+CREATE OR ALTER TABLE control.feed_state (
+    feed VARCHAR(20) NOT NULL,
+    business_date DATE NOT NULL,
+    CONSTRAINT pk_feed_state PRIMARY KEY (feed)
+)
+COMMENT = 'One row per feed: the latest business date among its succeeded runs (ADR-0004)';
+
 -- ---------------------------------------------------------------------------------------------
 -- Landing: every physical record as received, headers included. Never updated or deleted
 -- ---------------------------------------------------------------------------------------------
