@@ -1,0 +1,82 @@
+# How each source is read and mapped (docs/design.md §5). A new source in a known format is a new
+# table here, with no code change.
+#
+# format      flat (pipe-delimited, H and D records), xlsx, csv, or json (redemption documents)
+# key_scope   global: Member IDs identify a member across every global source
+#             source: Member IDs are unique only within this source (ADR-0001)
+# country     the country of every record in the file; omitted when the records carry their own
+# columns     the source's column name -> the canonical field, whether it is mandatory, and, for a
+#             date, its format (docs/design.md §7)
+
+# The SkyPoints member file (brief p.1-2).
+[FLAT]
+format = "flat"
+key_scope = "global"
+
+[FLAT.columns]
+Member_Name = { field = "member_name", mandatory = true }
+Member_Id = { field = "member_id", mandatory = true }
+Enrollment_Date = { field = "enrollment_date", mandatory = true, date_format = "YYYYMMDD" }
+Last_Flight_Date = { field = "last_flight_date", date_format = "YYYYMMDD" }
+Tier_Code = { field = "tier_code" }
+Agent_Name = { field = "agent_name" }
+State = { field = "state" }
+Country = { field = "country" }
+Post_Code = { field = "post_code" } # in the layout, but not in the sample header (A18, DI-01)
+DOB = { field = "dob", date_format = "MMDDYYYY" } # A4, DI-05
+Is_Active = { field = "active_member" }
+
+[AUS]
+format = "xlsx"
+key_scope = "source"
+country = "AUS"
+
+[AUS.columns]
+"Unique ID" = { field = "member_id", mandatory = true }
+"Member Name" = { field = "member_name", mandatory = true }
+"Tier Type" = { field = "tier_code" }
+"Date of Birth" = { field = "dob", date_format = "EXCEL_OR_YYYY-MM-DD" } # DI-21
+"Date of Enrollment" = { field = "enrollment_date", mandatory = true, date_format = "EXCEL_OR_YYYY-MM-DD" }
+"Date of Flight" = { field = "last_flight_date", date_format = "EXCEL_OR_YYYY-MM-DD" }
+
+# USA sends no date of birth (DI-16).
+[USA]
+format = "csv"
+key_scope = "source"
+country = "USA"
+
+[USA.columns]
+ID = { field = "member_id", mandatory = true }
+Name = { field = "member_name", mandatory = true }
+TierCode = { field = "tier_code" }
+EnrollmentDate = { field = "enrollment_date", mandatory = true, date_format = "MMDDYYYY" } # DI-25
+FlightDate = { field = "last_flight_date", date_format = "MMDDYYYY" }
+
+[IND]
+format = "csv"
+key_scope = "source"
+country = "IND"
+
+[IND.columns]
+ID = { field = "member_id", mandatory = true }
+Name = { field = "member_name", mandatory = true }
+DOB = { field = "dob", date_format = "M/D/YYYY" } # DI-26
+TierCode = { field = "tier_code" }
+EnrollmentDate = { field = "enrollment_date", mandatory = true, date_format = "M/D/YYYY" }
+"Individual or Corporate" = { field = "member_type" } # A13, DI-27
+"Flight Date" = { field = "last_flight_date", date_format = "M/D/YYYY" }
+
+# The partner redemption feed (brief p.2). It has no country (DI-12). The mandatory fields are the
+# ones that DQ-18 and DQ-19 require.
+[REDEMPTIONS]
+format = "json"
+key_scope = "global"
+
+[REDEMPTIONS.columns]
+member_id = { field = "member_id", mandatory = true }
+feed_date = { field = "feed_date", mandatory = true, date_format = "YYYYMMDD" }
+txn_id = { field = "txn_id", mandatory = true }
+txn_date = { field = "txn_date", mandatory = true, date_format = "YYYYMMDD" }
+partner = { field = "partner" }
+miles_redeemed = { field = "miles_redeemed", mandatory = true }
+status = { field = "status" }

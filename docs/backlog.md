@@ -57,13 +57,20 @@ ruff targets `py311`, and mypy 3.11.
 
 ## 2. Source configs and parsing
 
-### C02 · MVP · `feat(config): load source configs from TOML (T-002, T-003)`
+### C02 · MVP · `feat(config): load source configs from TOML (T-002, T-003, T-082)`
 Files: `config/sources.toml`, `src/skypoints/config.py`, `tests/test_config.py`.
-- [ ] **T-002** Given `config/sources.toml`, when it is loaded, then FLAT, AUS, USA, IND and
+- [x] **T-002** Given `config/sources.toml`, when it is loaded, then FLAT, AUS, USA, IND and
   REDEMPTIONS are defined with their format, `key_scope`, country and column mapping. For
   example, USA's `EnrollmentDate` maps to `enrollment_date`, as `MMDDYYYY`, mandatory.
-- [ ] **T-003** Given a source with an unknown date format or an unknown canonical field, when
+- [x] **T-003** Given a source with an unknown date format or an unknown canonical field, when
   it is loaded, then a `ConfigError` names the source and the column, before any file is read.
+- [x] **T-082** Given a source config with any of these mistakes, when it is loaded, then a
+  `ConfigError` names the source, and the column if the mistake is in one:
+  - two columns mapped to one field;
+  - a date format on a field that isn't a date;
+  - an unknown `format` or `key_scope`;
+  - a misspelt or missing key;
+  - a `mandatory` that isn't true or false, such as `"false"` in quotes.
 
 ### C03 · MVP · `feat(parse): parse dates strictly by configured format (T-004 to T-007)`
 Red commit first: `test(parse): the strptime trap, failing (T-004, red)`.
@@ -233,6 +240,9 @@ Files: `src/skypoints/candidates.py`, `sql/02_tables.sql` (`staging.member_candi
   - the country from the file (AUS, USA, IND) or from the record (FLAT).
 
   Typing reads each file's landing rows by (`source_file`, `file_sha256`), not by `run_id`.
+
+  The key builder also protects ADR-0001's key: it rejects a scope or a source ID that contains
+  `:`, and a `GLOBAL` key from a source-scoped file. Both get their tests here.
 - [ ] **T-036** Given delivery 1, when typed, then `dq.dq_result` holds the parse results:
   - DQ-06 × 1 (AUS row 2, DOB `NULL`);
   - DQ-10 × 4 (USA lines 2 and 3);
@@ -305,6 +315,9 @@ Files: `sql/30_member_dq.sql`, `tests/test_dq_keys.py`.
 Files: `sql/80_reconciliation.sql`, `sql/81_dq_summary.sql`, `src/skypoints/pipeline.py`,
 `src/skypoints/runlog.py`, `sql/02_tables.sql` (`control.run_log`, `run_file`,
 `run_layer_count`, `dq.dq_summary`), `tests/test_reconciliation.py`.
+
+This is the first heading that loads the source configs in a run, so T-003's "before any file is
+read" gets its test here: with a bad config, the run stops before it opens a delivery's files.
 - [ ] **T-050** Given delivery 1, when the run ends, then:
   - DQ-22 passes: per file, data records = candidates = staged + quarantined;
   - the run log tables are written;
