@@ -12,7 +12,7 @@
 DELETE FROM dq.dq_result
 WHERE run_id = (SELECT run_id FROM control.run_context)
     AND rule_id IN (
-        'DQ-05', 'DQ-07', 'DQ-08', 'DQ-11', 'DQ-12', 'DQ-13', 'DQ-14', 'DQ-15'
+        'DQ-05', 'DQ-07', 'DQ-08', 'DQ-11', 'DQ-12', 'DQ-13', 'DQ-14', 'DQ-15', 'DQ-16', 'DQ-27'
     );
 
 -- DQ-05: a mandatory field has no value. DQ-07 and DQ-08: DOB or Last Flight Date has none.
@@ -217,3 +217,49 @@ SELECT
     t.text_value
 FROM text_value AS t
 WHERE LENGTH(t.text_value) > t.max_length;
+
+-- DQ-16: a Member ID repeats within a file. Nothing says which row is right, so every row that
+-- shares it is withheld (ADR-0001). The same ID in another source's file is another member.
+INSERT INTO dq.dq_result (
+    run_id, feed, rule_id, reason_code, action, source_id, source_file, file_row_number,
+    record_key, field, raw_value
+)
+SELECT
+    ctx.run_id,
+    ctx.feed,
+    'DQ-16',
+    'DUPLICATE_KEY',
+    'quarantine',
+    c.source_id,
+    c.source_file,
+    c.file_row_number,
+    c.member_key,
+    'member_id',
+    c.member_id
+FROM control.run_context AS ctx
+INNER JOIN staging.member_candidate AS c ON c.run_id = ctx.run_id
+WHERE c.member_id IS NOT NULL
+QUALIFY COUNT(*) OVER (PARTITION BY c.source_file, c.member_id) > 1;
+
+-- DQ-27: a Member Name repeats within a file. The layout marks it as the key column (brief p.2),
+-- but namesakes are legitimate at millions of members, so it only warns (ADR-0001).
+INSERT INTO dq.dq_result (
+    run_id, feed, rule_id, reason_code, action, source_id, source_file, file_row_number,
+    record_key, field, raw_value
+)
+SELECT
+    ctx.run_id,
+    ctx.feed,
+    'DQ-27',
+    'DUPLICATE_NAME',
+    'warn',
+    c.source_id,
+    c.source_file,
+    c.file_row_number,
+    c.member_key,
+    'member_name',
+    c.member_name
+FROM control.run_context AS ctx
+INNER JOIN staging.member_candidate AS c ON c.run_id = ctx.run_id
+WHERE c.member_name IS NOT NULL
+QUALIFY COUNT(*) OVER (PARTITION BY c.source_file, c.member_name) > 1;

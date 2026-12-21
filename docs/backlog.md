@@ -361,10 +361,10 @@ Files: `seeds/country.csv`, `seeds/country_alias.csv`, `seeds/allowed_value.csv`
 
 ### C20 · MVP · `feat(dq): check key uniqueness within a file (T-048, T-049)`
 Files: `sql/30_member_dq.sql`, `tests/test_dq_keys.py`.
-- [ ] **T-048** Given Member ID `1` twice in one file, when the rules run, then both rows get
+- [x] **T-048** Given Member ID `1` twice in one file, when the rules run, then both rows get
   `DUPLICATE_KEY` (DQ-16), with action quarantine. Given `1` in AUS and in USA (source scope),
   then there is no duplicate (DI-17).
-- [ ] **T-049** Given two members named `Mike` in one file, with different IDs, when the rules
+- [x] **T-049** Given two members named `Mike` in one file, with different IDs, when the rules
   run, then both are staged with `DUPLICATE_NAME` warnings (DQ-27). `Mike` in AUS and in USA
   doesn't warn (DI-18).
 
