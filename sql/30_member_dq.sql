@@ -8,6 +8,7 @@
 --
 -- Every rule checks every candidate, so one record can collect several results. sql/31 then
 -- withholds the records that have one with action quarantine.
+-- VERIFY: not run on Snowflake yet. Run it on the trial account, inside a transaction (V-08).
 
 DELETE FROM dq.dq_result
 WHERE run_id = (SELECT run_id FROM control.run_context)

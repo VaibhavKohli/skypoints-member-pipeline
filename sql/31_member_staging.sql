@@ -89,11 +89,9 @@ SELECT
 FROM control.run_context AS ctx
 INNER JOIN staging.member_candidate AS c ON c.run_id = ctx.run_id
 LEFT JOIN (
-    SELECT DISTINCT run_id, source_file, file_row_number
+    SELECT DISTINCT source_file, file_row_number
     FROM dq.quarantine
-) AS q
-    ON q.run_id = c.run_id
-        AND q.source_file = c.source_file
-        AND q.file_row_number = c.file_row_number
+    WHERE run_id = (SELECT run_id FROM control.run_context)
+) AS q ON q.source_file = c.source_file AND q.file_row_number = c.file_row_number
 LEFT JOIN ref.country_alias AS a ON a.alias = c.country  -- DQ-12
-WHERE q.run_id IS NULL;
+WHERE q.source_file IS NULL;

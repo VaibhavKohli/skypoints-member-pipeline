@@ -5,7 +5,8 @@ The authoritative list of validation rules (D5). Phase 0 drafted DQ-01 to DQ-23
 numbers are stable. The policy behind the actions is ADR-0002.
 
 **Actions:**
-- **reject:** the file or the run goes no further than landing. Raw records stay in landing.
+- **reject:** the file or the run goes no further than landing. Raw records stay in landing, and the
+  run keeps its DQ results and summary, which say why.
 - **quarantine:** the record, document or redemption is withheld in `dq.quarantine` with its
   reason and raw values, and never reaches the targets.
 - **standardise:** a documented change, counted. The raw value stays in landing and in the
@@ -65,7 +66,7 @@ T-093):
 | DQ-19 | A redemption has a `txn_id`, a valid `txn_date` (`YYYYMMDD`) and an integer `miles_redeemed` | error | quarantine the redemption | `REDEMPTION_INVALID` | typing | DI-12 | T-068 |
 | DQ-20 | `txn_id` is unique within a file | error | quarantine every redemption that shares it | `DUPLICATE_TXN` | shared | DI-12 | T-070 |
 | DQ-21 | A redemption's `member_id` matches a global member in `core.member_current` | warning | warn; kept, and counted again on every redemption run | `ORPHAN_REDEMPTION` | shared | DI-13 | T-072 |
-| DQ-22 | Row counts reconcile: per file, data records = candidates = staged + quarantined; `core.member_current` = the country tables, country by country | blocker | reject the run | `RECON_ROW_COUNT` | shared | DI-07, DI-10 | T-050, T-052 |
+| DQ-22 | Row counts reconcile: per file, data records = candidates = staged + quarantined; `core.member_current` = the country tables, country by country | blocker | reject the run | `RECON_ROW_COUNT` | shared | DI-07, DI-10 | T-050, T-052, T-096 |
 | DQ-23 | Per mapped field, the non-null raw values of staged candidates, net of `NULL_TOKEN`, equal the non-null staged values | blocker | reject the run | `RECON_COLUMN_LOSS` | shared | DI-07 | T-051 |
 | DQ-24 | Records of one `member_key` with the same `extracted_at` agree on the country (ADR-0001) | error | quarantine all of them, including any staged by an earlier delivery (the quarantine row records the run that staged it and the run that moved it); the member's current row becomes the latest record left in staging, or none | `COUNTRY_CONFLICT` | shared | DI-19 | T-055 |
 | DQ-25 | Every file matches its control-file entry: the file exists; its SHA-256 and data-record count match; the delivery folder holds no unlisted file (the control file itself is exempt); `extracted_at` has an offset or the source declares a zone | blocker | reject the file; an unreadable control file rejects the run. Either way the business date doesn't move. | `CONTROL_INVALID`, `CONTROL_FILE_MISSING`, `CONTROL_SHA256_MISMATCH`, `CONTROL_ROW_COUNT_MISMATCH`, `FILE_NOT_IN_CONTROL`, `CONTROL_TIMESTAMP_INVALID` | file checks | DI-10, DI-19 | T-025 to T-027 |

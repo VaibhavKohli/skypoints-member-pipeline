@@ -11,12 +11,19 @@ import duckdb
 
 from skypoints.config import ROOT, FileFormat, SourceConfig
 from skypoints.control import DeliveredFile, DeliveryError, Feed, read_control, to_utc
-from skypoints.db import LayerCounts, RowCounts
+from skypoints.db import RowCounts
 from skypoints.header import check_header
 from skypoints.readers import read_file, split_records
 from skypoints.readers.records import RawFile, ReadError
 from skypoints.rules import Action, Finding
-from skypoints.runlog import FileStatus, Run, find_loaded_sha256, log_file, start_run
+from skypoints.runlog import (
+    FileStatus,
+    Run,
+    find_loaded_sha256,
+    log_file,
+    log_layer_counts,
+    start_run,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -47,24 +54,20 @@ def land_delivery(
     sources: Mapping[str, SourceConfig],
     run_ts: datetime,
     root: Path = ROOT,
-    counts: LayerCounts | None = None,
 ) -> tuple[Run, list[InboxFile]]:
     """Read a delivery, start its run and land its files, all in one transaction.
 
     Every file is read and checked first, so a delivery that can't run lands nothing and raises
-    DeliveryError. A rejected file's records still land; they go no further. Adds the rows it
-    lands to `counts`.
+    DeliveryError. A rejected file's records still land; they go no further.
     """
     delivery = read_control(control_path)
     in_inbox = control_path.is_relative_to(root)
     control_file = (control_path.relative_to(root) if in_inbox else control_path).as_posix()
     files = [_read_inbox_file(con, file, delivery.feed, sources, root) for file in delivery.files]
 
-    if counts is None:
-        counts = LayerCounts(RowCounts)
     is_member_feed = delivery.feed is Feed.MEMBERS
     table = "landing.member_record" if is_member_feed else "landing.redemption_record"
-    landed = counts[table]
+    landed = RowCounts()
     con.begin()
     try:
         run = start_run(con, delivery, control_file, to_utc(run_ts))
@@ -82,6 +85,7 @@ def land_delivery(
                 reason_code=file.reject_reason,
             )
             logger.info("%s: %s %s", run.run_id, file.delivered.path, file.status)
+        log_layer_counts(con, run, {table: landed})
     except BaseException:
         con.rollback()
         raise

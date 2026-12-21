@@ -272,7 +272,7 @@ CREATE OR ALTER TABLE ref.country (
 COMMENT = 'One row per country that has members: its ISO 3166-1 alpha-3 code and its target table';
 
 CREATE OR ALTER TABLE ref.country_alias (
-    alias VARCHAR(100) NOT NULL,
+    alias VARCHAR(5) NOT NULL,
     iso3 VARCHAR(3) NOT NULL,
     CONSTRAINT pk_country_alias PRIMARY KEY (alias)
 )

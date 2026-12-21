@@ -1,13 +1,14 @@
 """A whole run: the counts reconcile, the run log says what happened, or the run is rejected."""
 
+import re
 import shutil
 from pathlib import Path
 
 import duckdb
 import pytest
 
-from skypoints.config import ConfigError
-from skypoints.db import SQL_DIR
+from skypoints.config import ROOT, ConfigError
+from skypoints.db import SQL_DIR, run_sql_file
 from skypoints.pipeline import run_delivery
 from skypoints.runlog import RunStatus
 from support import DEMO_DELIVERIES, RUN_TS, connect, write_delivery
@@ -17,11 +18,14 @@ LOSE_AGENT_NAMES = "UPDATE staging.member SET agent_name = NULL WHERE member_nam
 LOSE_A_MEMBER = "DELETE FROM staging.member WHERE member_name = 'Elena';"
 
 
-def break_staging(tmp_path: Path, statement: str) -> Path:
-    """Copy the SQL files, with a statement added that breaks the staging step."""
+LOSE_A_CANDIDATE = "DELETE FROM staging.member_candidate WHERE member_name = 'Elena';"
+
+
+def break_staging(tmp_path: Path, statement: str, after: str = "31_member_staging.sql") -> Path:
+    """Copy the SQL files, with a statement added at the end of one that breaks the run."""
     sql_dir = tmp_path / "sql"
     shutil.copytree(SQL_DIR, sql_dir)
-    with (sql_dir / "31_member_staging.sql").open("a", encoding="utf-8") as file:
+    with (sql_dir / after).open("a", encoding="utf-8") as file:
         file.write(f"\n{statement}\n")
     return sql_dir
 
@@ -130,9 +134,17 @@ def test_t051_t052_given_a_staging_step_that_loses_data_when_the_run_ends_then_i
     ):
         assert con.execute(f"SELECT COUNT(*) FROM {table}").fetchone() == (0,), table
     assert con.execute("SELECT COUNT(*) FROM landing.member_record").fetchone() == (18,)
-    assert con.execute("SELECT table_name FROM control.run_layer_count").fetchall() == [
-        ("landing.member_record",)
-    ]
+    assert dict(
+        con.execute(
+            "SELECT table_name, rows_inserted + rows_updated + rows_deleted"
+            " FROM control.run_layer_count WHERE table_name NOT LIKE 'core.%'"
+        ).fetchall()
+    ) == {
+        "dq.quarantine": 0,
+        "landing.member_record": 18,
+        "staging.member": 0,
+        "staging.member_candidate": 0,
+    }
     assert con.execute(
         "SELECT rule_id, reason_code, source_id, field, raw_value FROM dq.dq_result"
         " WHERE action = 'reject'"
@@ -212,3 +224,71 @@ def test_t050_given_an_error_in_the_sql_when_the_run_stops_then_it_counts_as_rej
         ("R0001", "REJECTED")
     ]
     assert con.execute("SELECT COUNT(*) FROM staging.member").fetchone() == (0,)
+    # Its landing transaction had committed, so those rows are counted.
+    assert con.execute(
+        "SELECT table_name, rows_inserted FROM control.run_layer_count"
+    ).fetchall() == [("landing.member_record", 18)]
+
+
+def test_t096_given_a_typing_step_that_loses_a_record_when_the_run_ends_then_it_is_rejected(
+    tmp_path: Path,
+) -> None:
+    con = connect()
+    sql_dir = break_staging(tmp_path, LOSE_A_CANDIDATE, after="30_member_dq.sql")
+
+    result = run_delivery(con, DEMO_DELIVERIES[0], RUN_TS, sql_dir=sql_dir)
+
+    assert result.status is RunStatus.REJECTED
+    assert con.execute(
+        "SELECT rule_id, source_id, raw_value FROM dq.dq_result WHERE action = 'reject'"
+    ).fetchall() == [("DQ-22", "FLAT", "data records 5, candidates 4, staged 4, quarantined 0")]
+
+
+def test_t096_given_a_skipped_file_that_is_staged_again_when_the_run_ends_then_it_is_rejected(
+    tmp_path: Path,
+) -> None:
+    con = connect()
+    run_delivery(con, DEMO_DELIVERIES[0], RUN_TS)
+    stage_vikas_again = (
+        "INSERT INTO staging.member SELECT * REPLACE ('R0002' AS run_id) FROM staging.member"
+        " WHERE member_key = 'IND:1';"
+    )
+
+    result = run_delivery(
+        con, DEMO_DELIVERIES[0], RUN_TS, sql_dir=break_staging(tmp_path, stage_vikas_again)
+    )
+
+    assert result.status is RunStatus.REJECTED
+    assert con.execute(
+        "SELECT rule_id, source_id, raw_value FROM dq.dq_result WHERE action = 'reject'"
+    ).fetchall() == [("DQ-22", "IND", "data records 0, candidates 0, staged 1, quarantined 0")]
+
+
+def test_t096_given_the_closing_files_run_twice_when_read_then_nothing_is_duplicated() -> None:
+    con = connect()
+    run_delivery(con, DEMO_DELIVERIES[0], RUN_TS)
+    before = read_summary(con, "R0001")
+
+    run_sql_file(con, "80_reconciliation.sql")
+    run_sql_file(con, "81_dq_summary.sql")
+
+    assert read_summary(con, "R0001") == before
+    assert con.execute("SELECT COUNT(*) FROM dq.dq_summary").fetchone() == (23,)
+
+
+def test_t096_given_the_summary_when_read_then_each_rule_has_the_action_that_the_docs_define() -> (
+    None
+):
+    con = connect()
+    run_delivery(con, DEMO_DELIVERIES[0], RUN_TS)
+    documented = dict(
+        re.findall(
+            r"^\| (DQ-\d\d) \|[^|]+\|[^|]+\| (\w+)",
+            (ROOT / "docs" / "dq_rules.md").read_text(encoding="utf-8"),
+            flags=re.MULTILINE,
+        )
+    )
+
+    actions = dict(con.execute("SELECT rule_id, action FROM dq.dq_summary").fetchall())
+
+    assert actions == {rule_id: documented[rule_id] for rule_id in actions}

@@ -12,7 +12,14 @@ from pathlib import Path
 from skypoints.config import ROOT, ConfigError
 
 SEEDS_DIR = ROOT / "seeds"
-REFERENCE_TABLES = ("country", "country_alias", "allowed_value")
+
+# Each reference table's columns, and how many of them make its key.
+REFERENCE_TABLES = {
+    "country": (["iso3", "country_name", "table_name"], 1),
+    "country_alias": (["alias", "iso3"], 1),
+    "allowed_value": (["field", "allowed_value"], 2),
+}
+COUNTRY_LENGTH = 5  # the brief's layout (p.2); DQ-15 quarantines a longer value
 DDL_TEMPLATE = "50_country_table_ddl.template.sql"
 REFRESH_TEMPLATE = "55_country_table_refresh.template.sql"
 
@@ -59,7 +66,9 @@ def render_snowflake_files(sql_dir: Path, seeds_dir: Path) -> dict[str, str]:
             engines="Snowflake, DuckDB",
             runs_in="transaction 2, after sql/40",
             inputs="control.run_context, core.member_current",
-            outputs="core.table_<country>, dq.dq_result (DQ-22)",
+            outputs="core.table_<country>, dq.dq_result (DQ-22)\n"
+            "-- VERIFY: not run on Snowflake yet. Run it on the trial account, inside a transaction"
+            " (V-08).",
         )
         + render_country_refresh(sql_dir, seeds_dir),
     }
@@ -69,13 +78,12 @@ def render_reference_data(seeds_dir: Path = SEEDS_DIR) -> str:
     """Render the statements that make the ref tables equal to the seed files."""
     read_countries(seeds_dir)  # checks the seeds that decide where members go
     statements = ["BEGIN TRANSACTION;"]
-    for table in REFERENCE_TABLES:
-        header, *rows = _read_seed(seeds_dir, table)
-        values = ",\n".join(f"    ({', '.join(map(_quote, row))})" for row in rows)
-        statements.append(
-            f"DELETE FROM ref.{table};\n"
-            f"INSERT INTO ref.{table} ({', '.join(header)})\nVALUES\n{values};"
-        )
+    for table, (columns, _) in REFERENCE_TABLES.items():
+        rows = _read_seed(seeds_dir, table)
+        statements.append(f"DELETE FROM ref.{table};")
+        if rows:
+            values = ",\n".join(f"    ({', '.join(map(_quote, row))})" for row in rows)
+            statements.append(f"INSERT INTO ref.{table} ({', '.join(columns)})\nVALUES\n{values};")
     statements.append("COMMIT;")
     return "\n\n".join(statements) + "\n"
 
@@ -91,19 +99,25 @@ def render_country_refresh(sql_dir: Path, seeds_dir: Path) -> str:
 
 
 def read_countries(seeds_dir: Path) -> list[dict[str, str]]:
-    """Read the countries. Raises ConfigError if one could route members to a wrong table."""
-    header, *rows = _read_seed(seeds_dir, "country")
-    countries = [dict(zip(header, row, strict=True)) for row in rows]
-    for column, shape in (("iso3", "[A-Z]{3}"), ("table_name", "table_[a-z_]+")):
-        values = [country[column] for country in countries]
-        for value in values:
-            if re.fullmatch(shape, value) is None or values.count(value) > 1:
-                raise ConfigError(f"seeds/country.csv: {column} '{value}' is malformed or repeated")
+    """Read the countries. Raises ConfigError if a seed could send members to a wrong table."""
+    columns, _ = REFERENCE_TABLES["country"]
+    countries = [dict(zip(columns, row, strict=True)) for row in _read_seed(seeds_dir, "country")]
+    tables = [country["table_name"] for country in countries]
+    for country in countries:
+        iso3, table = country["iso3"], country["table_name"]
+        if re.fullmatch("[A-Z]{3}", iso3) is None:
+            raise ConfigError(f"seeds/country.csv: '{iso3}' is not an ISO alpha-3 code")
+        if re.fullmatch("table_[a-z_]+", table) is None or tables.count(table) > 1:
+            raise ConfigError(f"seeds/country.csv: '{table}' is malformed or repeated")
 
     codes = {country["iso3"] for country in countries}
-    for alias, iso3 in _read_seed(seeds_dir, "country_alias")[1:]:
+    for alias, iso3 in _read_seed(seeds_dir, "country_alias"):
         if iso3 not in codes:
             raise ConfigError(f"seeds/country_alias.csv: '{alias}' stands for '{iso3}', no country")
+        if alias in codes:  # it would send that country's own members elsewhere
+            raise ConfigError(f"seeds/country_alias.csv: '{alias}' is a country's own code")
+        if len(alias) > COUNTRY_LENGTH:
+            raise ConfigError(f"seeds/country_alias.csv: '{alias}' is longer than the field")
     return countries
 
 
@@ -118,12 +132,19 @@ def _render(template: Path, seeds_dir: Path) -> Iterator[str]:
 
 
 def _read_seed(seeds_dir: Path, table: str) -> Sequence[list[str]]:
-    """Read a seed file: its column names, then its rows, each with a value for every column."""
-    with (seeds_dir / f"{table}.csv").open(encoding="utf-8", newline="") as file:
-        header, *rows = csv.reader(file, strict=True)
-    if any(len(row) != len(header) or "" in row for row in rows):
-        raise ConfigError(f"seeds/{table}.csv: a row doesn't have a value for every column")
-    return [header, *rows]
+    """Read a seed file's rows. Raises ConfigError if one has a gap or repeats a key."""
+    columns, key_length = REFERENCE_TABLES[table]
+    with (seeds_dir / f"{table}.csv").open(encoding="utf-8-sig", newline="") as file:
+        header, *rows = list(csv.reader(file, strict=True)) or [[]]
+    if header != columns:
+        raise ConfigError(f"seeds/{table}.csv: the columns are {header}, not {columns}")
+    keys = [row[:key_length] for row in rows]
+    for row, key in zip(rows, keys, strict=True):
+        if len(row) != len(columns) or "" in row:
+            raise ConfigError(f"seeds/{table}.csv: {row} doesn't have a value for every column")
+        if keys.count(key) > 1:  # joined to, it would repeat a member
+            raise ConfigError(f"seeds/{table}.csv: {key} is there more than once")
+    return rows
 
 
 def _quote(text: str) -> str:

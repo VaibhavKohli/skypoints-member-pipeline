@@ -10,6 +10,7 @@
 BEGIN TRANSACTION;
 
 DELETE FROM ref.country;
+
 INSERT INTO ref.country (iso3, country_name, table_name)
 VALUES
     ('AUS', 'Australia', 'table_australia'),
@@ -19,12 +20,14 @@ VALUES
     ('USA', 'United States', 'table_united_states');
 
 DELETE FROM ref.country_alias;
+
 INSERT INTO ref.country_alias (alias, iso3)
 VALUES
     ('AU', 'AUS'),
     ('PHIL', 'PHL');
 
 DELETE FROM ref.allowed_value;
+
 INSERT INTO ref.allowed_value (field, allowed_value)
 VALUES
     ('tier_code', 'GLD'),

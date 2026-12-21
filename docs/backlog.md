@@ -383,10 +383,17 @@ read" gets its test here: with a bad config, the run stops before it opens a del
     DQ-24, DQ-25 and DQ-26, because a 0 would claim a check that never ran.
 - [x] **T-051** Given a staging step that loses `agent_name` for 4 of 5 rows, as the brief's
   staging example does (DI-07), when the run ends, then DQ-23 (`RECON_COLUMN_LOSS`) rejects the
-  run. Nothing beyond landing is kept, and the business date doesn't move.
+  run. Nothing beyond landing is kept but the DQ results and summary, which say why, and the
+  business date doesn't move.
 - [x] **T-052** Given a count mismatch between candidates and staged plus quarantined records,
   when the run ends, then DQ-22 (`RECON_ROW_COUNT`) rejects the run, and `control.run_log`
   says `REJECTED`.
+
+Added by the section review:
+- [x] **T-096** Given a typing step that loses a record, or a skipped file whose record is staged
+  again, when the run ends, then DQ-22 rejects the run. Given a seed that repeats a key, or an alias
+  that is a country's own code, longer than the field or for no country, when rendered, then a
+  `ConfigError` names it. The summary gives each rule the action that `dq_rules.md` defines.
 
 ## 6. Country routing and latest-record-wins (ADR-0001 accepted)
 

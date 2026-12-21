@@ -9,13 +9,15 @@
 --
 -- A result here has action reject: the orchestrator rolls transaction 2 back, so the run
 -- publishes nothing.
+-- VERIFY: not run on Snowflake yet. Run it on the trial account, inside a transaction (V-08).
 
 DELETE FROM dq.dq_result
 WHERE run_id = (SELECT run_id FROM control.run_context)
     AND rule_id IN ('DQ-22', 'DQ-23')
     AND field NOT LIKE 'table_%';  -- those are sql/55's
 
--- DQ-22: per loaded member file, data records = candidates = staged + quarantined records.
+-- DQ-22: per member file, data records = candidates = staged + quarantined records. A skipped or
+-- rejected file has no records to load, so a candidate from one is a record too many.
 INSERT INTO dq.dq_result (
     run_id, feed, rule_id, reason_code, action, source_id, source_file, field, raw_value
 )
@@ -25,27 +27,30 @@ WITH counted AS (
         ctx.feed,
         f.source_id,
         f.path,
-        f.data_records,
+        CASE WHEN f.status = 'LOADED' THEN f.data_records ELSE 0 END AS data_records,
         COALESCE(c.records, 0) AS candidates,
         COALESCE(s.records, 0) AS staged,
         COALESCE(q.records, 0) AS quarantined
     FROM control.run_context AS ctx
-    INNER JOIN control.run_file AS f ON f.run_id = ctx.run_id AND f.status = 'LOADED'
+    INNER JOIN control.run_file AS f ON f.run_id = ctx.run_id
     LEFT JOIN (
-        SELECT run_id, source_file, COUNT(*) AS records
+        SELECT source_file, COUNT(*) AS records
         FROM staging.member_candidate
-        GROUP BY run_id, source_file
-    ) AS c ON c.run_id = f.run_id AND c.source_file = f.path
+        WHERE run_id = (SELECT run_id FROM control.run_context)
+        GROUP BY source_file
+    ) AS c ON c.source_file = f.path
     LEFT JOIN (
-        SELECT run_id, source_file, COUNT(*) AS records
+        SELECT source_file, COUNT(*) AS records
         FROM staging.member
-        GROUP BY run_id, source_file
-    ) AS s ON s.run_id = f.run_id AND s.source_file = f.path
+        WHERE run_id = (SELECT run_id FROM control.run_context)
+        GROUP BY source_file
+    ) AS s ON s.source_file = f.path
     LEFT JOIN (
-        SELECT run_id, source_file, COUNT(DISTINCT file_row_number) AS records
+        SELECT source_file, COUNT(DISTINCT file_row_number) AS records
         FROM dq.quarantine
-        GROUP BY run_id, source_file
-    ) AS q ON q.run_id = f.run_id AND q.source_file = f.path
+        WHERE run_id = (SELECT run_id FROM control.run_context)
+        GROUP BY source_file
+    ) AS q ON q.source_file = f.path
     WHERE ctx.feed = 'members'
 )
 

@@ -67,8 +67,8 @@ def run_delivery(
     """
     sources = load_sources(config_path)
     prepare(con, sql_dir, seeds_dir)
+    run, files = land_delivery(con, control_path, sources, run_ts, root)
     counts = LayerCounts(RowCounts)
-    run, files = land_delivery(con, control_path, sources, run_ts, root, counts)
 
     con.begin()
     try:
@@ -82,8 +82,7 @@ def run_delivery(
         if rejects_run(con, run):
             status = RunStatus.REJECTED
             roll_back_run(con, run)
-            only_landed = {t: count for t, count in counts.items() if t.startswith("landing.")}
-            counts = LayerCounts(RowCounts, only_landed)
+            counts = LayerCounts(RowCounts, {table: RowCounts() for table in counts})
         log_layer_counts(con, run, counts)
         finish_run(con, run, status)
     except BaseException:

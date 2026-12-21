@@ -1,6 +1,6 @@
 """The run log: what each run did, per run, per file and per rule result (docs/design.md §13)."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
@@ -8,7 +8,7 @@ from enum import StrEnum
 import duckdb
 
 from skypoints.control import DeliveredFile, Delivery
-from skypoints.db import LayerCounts
+from skypoints.db import RowCounts
 from skypoints.rules import Finding
 
 
@@ -163,8 +163,10 @@ def log_file(
     )
 
 
-def log_layer_counts(con: duckdb.DuckDBPyConnection, run: Run, counts: LayerCounts) -> None:
-    """Record how many rows the run wrote to each data table. The logs themselves aren't data."""
+def log_layer_counts(
+    con: duckdb.DuckDBPyConnection, run: Run, counts: Mapping[str, RowCounts]
+) -> None:
+    """Record how many rows a transaction wrote to each data table. The logs aren't data tables."""
     con.executemany(
         "INSERT INTO control.run_layer_count (run_id, table_name, rows_inserted, rows_updated,"
         " rows_deleted) VALUES (?, ?, ?, ?, ?)",
@@ -192,12 +194,15 @@ def roll_back_run(con: duckdb.DuckDBPyConnection, run: Run) -> None:
 
     A rejected run still says why it was rejected (`dq.dq_result`, `dq.dq_summary`).
     """
-    kept = {
-        table: con.execute(f"SELECT * FROM {table} WHERE run_id = ?", [run.run_id]).fetchall()
-        for table in ("dq.dq_result", "dq.dq_summary")
-    }
+    kept = {}
+    for table in ("dq.dq_result", "dq.dq_summary"):
+        result = con.execute(f"SELECT * FROM {table} WHERE run_id = ?", [run.run_id])
+        columns = [column[0] for column in result.description or []]
+        kept[table] = (columns, result.fetchall())
     con.rollback()
     con.begin()
-    for table, rows in kept.items():
-        if rows:
-            con.executemany(f"INSERT INTO {table} VALUES ({', '.join('?' * len(rows[0]))})", rows)
+    for table, (columns, rows) in kept.items():  # never empty: the summary has a row per rule
+        con.executemany(
+            f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join('?' * len(columns))})",
+            rows,
+        )
