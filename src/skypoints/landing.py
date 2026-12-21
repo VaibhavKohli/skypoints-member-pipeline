@@ -175,11 +175,14 @@ def _land_records(con: duckdb.DuckDBPyConnection, run: Run, file: InboxFile, tab
         for record in file.raw.records
         if record.file_row_number not in landed
     ]
+    # A redemption record is also stored as JSON, which is NULL if its text ($7) isn't valid.
+    is_json = table == "landing.redemption_record"
+    json_column, json_value = (", raw_json", ", TRY_CAST($7 AS JSON)") if is_json else ("", "")
     if rows:  # executemany refuses an empty list
         con.executemany(
-            f"INSERT INTO {table} (run_id, delivery_id, source_id, source_file,"
-            " file_sha256, file_row_number, raw_record, extracted_at, business_date, load_ts,"
-            " record_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            f"INSERT INTO {table} (run_id, delivery_id, source_id, source_file, file_sha256,"
+            " file_row_number, raw_record, extracted_at, business_date, load_ts, record_hash"
+            f"{json_column}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11{json_value})",
             rows,
         )
     return len(rows)

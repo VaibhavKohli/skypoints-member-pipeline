@@ -44,8 +44,9 @@ def test_t064_given_delivery_1_run_twice_when_read_then_the_second_run_wrote_not
         "SELECT table_name, rows_inserted + rows_updated + rows_deleted"
         " FROM control.run_layer_count WHERE run_id = 'R0002'"
     ).fetchall()
-    # Every data table is listed, with a zero.
-    assert dict(counts) == dict.fromkeys(after_first_run, 0)
+    # Every table that a member delivery writes is listed, with a zero.
+    member_tables = [name for name in after_first_run if "redemption" not in name]
+    assert dict(counts) == dict.fromkeys(member_tables, 0)
     assert con.execute(
         "SELECT SUM(result_count) FROM dq.dq_summary WHERE run_id = 'R0002'"
     ).fetchone() == (0,)

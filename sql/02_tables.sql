@@ -91,6 +91,23 @@ CREATE OR ALTER TABLE landing.member_record (
 )
 COMMENT = 'Raw member records: a line, or an xlsx row as a JSON array of its cell texts';
 
+CREATE OR ALTER TABLE landing.redemption_record (
+    run_id VARCHAR(20) NOT NULL,
+    delivery_id VARCHAR(255) NOT NULL,
+    source_id VARCHAR(20) NOT NULL,
+    source_file VARCHAR NOT NULL,
+    file_sha256 VARCHAR(64) NOT NULL,
+    file_row_number BIGINT NOT NULL,
+    raw_record VARCHAR NOT NULL,
+    extracted_at TIMESTAMP_NTZ NOT NULL,
+    business_date DATE NOT NULL,
+    load_ts TIMESTAMP_NTZ NOT NULL,
+    record_hash VARCHAR(64) NOT NULL,
+    raw_json VARIANT,
+    CONSTRAINT pk_redemption_record PRIMARY KEY (source_file, file_sha256, file_row_number)
+)
+COMMENT = 'Raw redemption documents. raw_json is NULL if the text is not valid JSON (DQ-18)';
+
 -- ---------------------------------------------------------------------------------------------
 -- Candidates: a run's data records, typed next to their raw text (docs/design.md section 7).
 -- The typed text has no length here, so that DQ-15 can find a value that is too long
@@ -137,6 +154,29 @@ CREATE OR ALTER TABLE staging.member_candidate (
     CONSTRAINT pk_member_candidate PRIMARY KEY (run_id, source_file, file_row_number)
 )
 COMMENT = 'One row per data record per run. For a per-country file, country_raw is from its config';
+
+CREATE OR ALTER TABLE staging.redemption_candidate (
+    run_id VARCHAR(20) NOT NULL,
+    delivery_id VARCHAR(255) NOT NULL,
+    source_id VARCHAR(20) NOT NULL,
+    source_file VARCHAR NOT NULL,
+    file_sha256 VARCHAR(64) NOT NULL,
+    file_row_number BIGINT NOT NULL,
+    array_index BIGINT,
+    raw_record VARCHAR NOT NULL,
+    extracted_at TIMESTAMP_NTZ NOT NULL,
+    business_date DATE NOT NULL,
+    load_ts TIMESTAMP_NTZ NOT NULL,
+    record_hash VARCHAR(64) NOT NULL,
+    member_id VARCHAR,
+    feed_date DATE,
+    txn_id VARCHAR,
+    txn_date DATE,
+    partner VARCHAR,
+    miles_redeemed BIGINT,
+    status VARCHAR
+)
+COMMENT = 'One row per redemption per run. A document that is invalid (DQ-18), or has no redemptions, is one row with a NULL array_index, so every document is accounted for';
 
 -- ---------------------------------------------------------------------------------------------
 -- Staging: every accepted member record, with Age and Stale_Member at its delivery's business

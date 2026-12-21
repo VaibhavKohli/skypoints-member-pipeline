@@ -492,11 +492,11 @@ Files: `tests/test_idempotency.py`.
 ### C27 · MVP · `feat(redemptions): flatten documents to one candidate per redemption (T-067, T-068)`
 Files: `src/skypoints/candidates.py`, `sql/02_tables.sql` (`landing.redemption_record`,
 `staging.redemption_candidate`), `tests/test_redemption_candidates.py`.
-- [ ] **T-067** Given the brief's document, when flattened, then two candidates, each with
+- [x] **T-067** Given the brief's document, when flattened, then two candidates, each with
   `member_id` `223457` and `feed_date` 2024-01-15:
   - RX10091: 2024-01-10, AeroLink, 12000, `COMPLETED`;
   - RX10092: 2024-01-13, SkyPoints, 5000, `PENDING`.
-- [ ] **T-068** Given a redemption without `txn_id`, with `txn_date` `20240132`, or with
+- [x] **T-068** Given a redemption without `txn_id`, with `txn_date` `20240132`, or with
   `miles_redeemed` `"12000"` or `12000.5`, when flattened, then that redemption gets
   `REDEMPTION_INVALID` (DQ-19), and its siblings continue.
 
