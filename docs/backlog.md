@@ -117,13 +117,16 @@ Files: `src/skypoints/header.py`, `tests/test_header.py`.
   warning (DQ-03). Given IND's columns in another order, then no warning: mapping is by name.
 
 ### C06 · MVP · `feat(readers): read CSV records with CRLF line endings (T-014, T-015)`
-Files: `src/skypoints/readers/__init__.py`, `src/skypoints/readers/csv_reader.py`,
-`tests/test_reader_csv.py`.
-- [ ] **T-014** Given USA.csv's bytes, when read, then the header names are `ID`, `Name`,
+Files: `src/skypoints/readers/__init__.py`, `src/skypoints/readers/records.py`,
+`src/skypoints/readers/csv_reader.py`, `tests/test_reader_csv.py`.
+- [x] **T-014** Given USA.csv's bytes, when read, then the header names are `ID`, `Name`,
   `TierCode`, `EnrollmentDate` and `FlightDate` with no `\r`, and line 4's FlightDate is
   `12302021` (DI-20).
-- [ ] **T-015** Given a CSV, when read, then each record keeps its raw text without the line
+- [x] **T-015** Given a CSV, when read, then each record keeps its raw text without the line
   terminator, and its `file_row_number` is its line number, with the header as 1.
+- [x] **T-086** (added while building) Given a CSV line with too few or too many fields, an unclosed
+  quote or no text, when split, then that record gets `RECORD_FIELD_COUNT` (DQ-04), and the others
+  continue. Mapped anyway, its values could land under the wrong names, silently.
 
 ### C07 · MVP · `feat(readers): read xlsx rows with the standard library (T-016 to T-019)`
 Files: `src/skypoints/readers/xlsx_reader.py`, `tests/test_reader_xlsx.py`.

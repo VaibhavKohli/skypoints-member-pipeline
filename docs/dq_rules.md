@@ -41,7 +41,7 @@ different content (T-083, T-084).
 | DQ-01 | The file's source has a config, and its header exists, repeats no name, and has every mandatory column | blocker | reject file | `SOURCE_UNKNOWN`, `SCHEMA_NO_HEADER`, `SCHEMA_DUPLICATE_COLUMN`, `SCHEMA_MISSING_MANDATORY_COLUMN` | file checks | DI-14 | T-010, T-011 |
 | DQ-02 | A configured optional column is missing from the header | warning | warn once per file; the field is NULL | `SCHEMA_MISSING_OPTIONAL_COLUMN` | file checks | DI-01, DI-16 | T-012, T-050 |
 | DQ-03 | A header column isn't in the config | warning | warn once per file; the column stays in landing, unmapped | `SCHEMA_UNEXPECTED_COLUMN` | file checks | DI-14 | T-013 |
-| DQ-04 | A flat-file record's type is `H` or `D`, and a `D` record has as many fields as the header | error | quarantine the record | `RECORD_TYPE_UNKNOWN`, `RECORD_FIELD_COUNT` | typing | DI-01, DI-10 | T-021 |
+| DQ-04 | A flat-file record's type is `H` or `D`, and a data record (a `D` record, or a CSV or xlsx row) has as many fields as the header | error | quarantine the record | `RECORD_TYPE_UNKNOWN`, `RECORD_FIELD_COUNT` | typing | DI-01, DI-10 | T-021, T-086 |
 | DQ-05 | Member Name, Member ID and Enrollment Date are present (after DQ-06) | error | quarantine | `MISSING_MANDATORY_FIELD` | shared | D5 | T-040 |
 | DQ-06 | A null token (`NULL`, or an empty value) becomes NULL | info | standardise | `NULL_TOKEN` | typing | DI-23 | T-008, T-036 |
 | DQ-07 | DOB is missing, so Age is NULL | warning | warn | `DOB_MISSING` | shared | DI-16, DI-23 | T-041 |

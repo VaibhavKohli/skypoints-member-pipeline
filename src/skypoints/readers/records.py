@@ -1,0 +1,53 @@
+"""What every reader returns."""
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+
+from skypoints.rules import RECORD_FIELD_COUNT, Finding
+
+
+@dataclass(frozen=True)
+class RawRecord:
+    """One physical record as received, without its line terminator."""
+
+    file_row_number: int  # the line number in the file, with the first line as 1
+    raw_record: str
+
+
+@dataclass(frozen=True)
+class Row:
+    """A data record split into its fields, by column name, or the finding that says why not."""
+
+    record: RawRecord
+    fields: Mapping[str, str] = field(default_factory=dict)
+    finding: Finding | None = None
+
+
+@dataclass(frozen=True)
+class Table:
+    """The records of one file, split: the column names, and one row per data record."""
+
+    header: Sequence[str] | None  # None if the file has no header
+    rows: Sequence[Row]
+
+
+def read_lines(data: bytes) -> list[RawRecord]:
+    """Split a text file into its lines, blank ones included, so that nothing goes missing."""
+    lines = data.decode("utf-8-sig").split("\n")  # not splitlines(), which splits on more
+    if lines[-1] == "":
+        lines.pop()  # what follows the last line's terminator isn't a line
+    return [
+        RawRecord(number, line.removesuffix("\r"))  # CRLF line endings (DI-20)
+        for number, line in enumerate(lines, start=1)
+    ]
+
+
+def map_fields(header: Sequence[str], record: RawRecord, values: Sequence[str]) -> Row:
+    """Map a data record's values to the column names.
+
+    A record with too few or too many values can't be mapped, because there is no telling which
+    value is missing or extra (DQ-04).
+    """
+    if len(values) != len(header):
+        return Row(record, finding=Finding(RECORD_FIELD_COUNT))
+    return Row(record, dict(zip(header, values, strict=True)))

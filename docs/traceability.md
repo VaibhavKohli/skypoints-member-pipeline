@@ -42,7 +42,7 @@ Each deliverable and each data issue mapped to its design, its planned files and
 
 | DI | Handling | Rule or decision | Tests |
 |---|---|---|---|
-| DI-01 | Map by header name; `Post_Code` is optional (A18) | DQ-02, DQ-04 | T-012, T-020, T-021 |
+| DI-01 | Map by header name; `Post_Code` is optional (A18) | DQ-02, DQ-04 | T-012, T-020, T-021, T-086 |
 | DI-02 | Member ID, scoped per source, is the identity key; a repeated name warns (ADR-0001) | DQ-16, DQ-17, DQ-27 | T-048, T-049, T-056 |
 | DI-03 | IDs stay text; length 18 at most | DQ-15 | T-009, T-047 |
 | DI-04 | Country reference table and aliases | DQ-12, DQ-13 | T-045, T-060 |
@@ -82,7 +82,8 @@ src/skypoints/
   rules.py                          reason codes and actions of the rules Python applies
   control.py                        control files (DQ-25)
   header.py                         header checks (DQ-01 to DQ-03)
-  readers/                          csv_reader.py, xlsx_reader.py, flat_reader.py, json_reader.py
+  readers/                          records.py, csv_reader.py, xlsx_reader.py, flat_reader.py,
+                                    json_reader.py
   parse.py                          dates, null tokens, IDs (DQ-06, DQ-09, DQ-10)
   landing.py                        raw records and audit columns
   candidates.py                     typing into candidates (DQ-04, DQ-18, DQ-19)
