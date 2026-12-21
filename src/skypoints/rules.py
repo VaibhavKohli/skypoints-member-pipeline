@@ -25,6 +25,21 @@ class Reason:
     action: Action
 
 
+@dataclass(frozen=True)
+class Finding:
+    """One result of a rule: the reason, and the field and raw value it is about."""
+
+    reason: Reason
+    field: str | None = None
+    raw_value: str | None = None
+
+
+SOURCE_UNKNOWN = Reason("DQ-01", "SOURCE_UNKNOWN", Action.REJECT)
+SCHEMA_NO_HEADER = Reason("DQ-01", "SCHEMA_NO_HEADER", Action.REJECT)
+SCHEMA_DUPLICATE_COLUMN = Reason("DQ-01", "SCHEMA_DUPLICATE_COLUMN", Action.REJECT)
+SCHEMA_MISSING_MANDATORY_COLUMN = Reason("DQ-01", "SCHEMA_MISSING_MANDATORY_COLUMN", Action.REJECT)
+SCHEMA_MISSING_OPTIONAL_COLUMN = Reason("DQ-02", "SCHEMA_MISSING_OPTIONAL_COLUMN", Action.WARN)
+SCHEMA_UNEXPECTED_COLUMN = Reason("DQ-03", "SCHEMA_UNEXPECTED_COLUMN", Action.WARN)
 NULL_TOKEN = Reason("DQ-06", "NULL_TOKEN", Action.STANDARDISE)
 INVALID_DATE = Reason("DQ-09", "INVALID_DATE", Action.QUARANTINE)
 DATE_ZERO_PADDED = Reason("DQ-10", "DATE_ZERO_PADDED", Action.STANDARDISE)

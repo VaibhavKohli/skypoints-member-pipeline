@@ -105,15 +105,15 @@ Files: `src/skypoints/parse.py`, `tests/test_parse_values.py`.
 
 ### C05 · MVP · `feat(schema): check each file's header against its source config (T-010 to T-013)`
 Files: `src/skypoints/header.py`, `tests/test_header.py`.
-- [ ] **T-010** Given a USA header without `ID`, when checked, then the file is rejected with
+- [x] **T-010** Given a USA header without `ID`, when checked, then the file is rejected with
   `SCHEMA_MISSING_MANDATORY_COLUMN` (DQ-01).
-- [ ] **T-011** Given a header that has `ID` twice, an empty file, or a source missing from the
+- [x] **T-011** Given a header that has `ID` twice, an empty file, or a source missing from the
   config, when checked, then the file is rejected with `SCHEMA_DUPLICATE_COLUMN`,
   `SCHEMA_NO_HEADER` or `SOURCE_UNKNOWN` (DQ-01).
-- [ ] **T-012** Given the brief's flat-file header, which has no `Post_Code`, when checked, then
+- [x] **T-012** Given the brief's flat-file header, which has no `Post_Code`, when checked, then
   one `SCHEMA_MISSING_OPTIONAL_COLUMN` warning for the file, and `post_code` is NULL (DQ-02,
   DI-01).
-- [ ] **T-013** Given an extra `Email` column, when checked, then one `SCHEMA_UNEXPECTED_COLUMN`
+- [x] **T-013** Given an extra `Email` column, when checked, then one `SCHEMA_UNEXPECTED_COLUMN`
   warning (DQ-03). Given IND's columns in another order, then no warning: mapping is by name.
 
 ### C06 · MVP · `feat(readers): read CSV records with CRLF line endings (T-014, T-015)`
