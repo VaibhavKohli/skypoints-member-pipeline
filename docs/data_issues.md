@@ -7,6 +7,10 @@ requirements and the working decisions `A1`–`A16` are in [`requirements.md`](r
 The evidence columns are facts. The handling column is a proposal for Phase 1, which
 formalises the rules in `dq_rules.md`.
 
+**What the pipeline does today** is in `dq_rules.md`. Four rules named below are designed, not built:
+DQ-17 (DI-02, DI-17), DQ-24 (DI-19), DQ-25 (DI-10, DI-19) and DQ-26. So a control file's row counts and
+SHA-256 values aren't checked in a run, and an identity or country conflict isn't flagged.
+
 ## 1. Evidence base
 
 | File | Bytes | SHA-256 | What it is |
