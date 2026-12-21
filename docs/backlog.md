@@ -647,7 +647,7 @@ workspace, open VERIFY items, and what's next. It lists every EXTRA heading as d
 with where its design is and what the pipeline doesn't do without it. `DEMO.md` is a 10 to 15 minute
 script, with a one-minute walkthrough of the AI workspace.
 
-- [ ] Done: `README.md` and `DEMO.md` are written.
+- [x] Done: `README.md` and `DEMO.md` are written.
 
 Phase 3 then does the self-review against D1 to D7, every DI and the brief's expectations, and a
 clean-clone run. It also adds `notes/interview-prep.md`, which stays local.
