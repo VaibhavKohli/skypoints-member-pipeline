@@ -1,0 +1,6 @@
+-- Purpose:     keep the latest record per member (ADR-0001)
+-- Deliverable: D3
+-- Engines:     Snowflake, DuckDB
+-- Runs in:     transaction 2, after sql/31
+-- Inputs:      control.run_context, staging.member
+-- Outputs:     core.member_current

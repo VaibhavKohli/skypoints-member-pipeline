@@ -168,6 +168,40 @@ CREATE OR ALTER TABLE staging.member (
 COMMENT = 'One row per accepted member record. A path loads once, so its rows are unique';
 
 -- ---------------------------------------------------------------------------------------------
+-- Conformed: one current row per member, the single source of truth (docs/design.md section 3).
+-- At scale, cluster it by country_code, so that each country refresh prunes (section 16)
+-- ---------------------------------------------------------------------------------------------
+
+CREATE OR ALTER TABLE core.member_current (
+    member_key VARCHAR(39) NOT NULL,
+    key_scope VARCHAR(20) NOT NULL,
+    member_id VARCHAR(18) NOT NULL,
+    member_name VARCHAR(255) NOT NULL,
+    enrollment_date DATE NOT NULL,
+    last_flight_date DATE,
+    tier_code VARCHAR(5),
+    agent_name VARCHAR(255),
+    state VARCHAR(5),
+    country_code VARCHAR(5) NOT NULL,
+    post_code VARCHAR(10),
+    dob DATE,
+    active_member VARCHAR(1),
+    member_type VARCHAR(1),
+    age INTEGER,
+    stale_member BOOLEAN,
+    as_of_date DATE NOT NULL,
+    source_id VARCHAR(20) NOT NULL,
+    source_file VARCHAR NOT NULL,
+    file_row_number BIGINT NOT NULL,
+    extracted_at TIMESTAMP_NTZ NOT NULL,
+    record_hash VARCHAR(64) NOT NULL,
+    load_ts TIMESTAMP_NTZ NOT NULL,
+    run_id VARCHAR(20) NOT NULL,
+    CONSTRAINT pk_member_current PRIMARY KEY (member_key)
+)
+COMMENT = 'The latest record per member (ADR-0001). load_ts and run_id: the run that last wrote the row';
+
+-- ---------------------------------------------------------------------------------------------
 -- DQ: every rule's results (docs/dq_rules.md). Raw values can be personal data, so access to this
 -- schema is restricted (docs/design.md section 21)
 -- ---------------------------------------------------------------------------------------------
