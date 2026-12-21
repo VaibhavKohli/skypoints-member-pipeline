@@ -206,3 +206,29 @@ CREATE OR ALTER TABLE dq.quarantine (
     record_hash VARCHAR(64) NOT NULL
 )
 COMMENT = 'Withheld records: one row per result with action quarantine, with the record itself';
+
+-- ---------------------------------------------------------------------------------------------
+-- Reference data, loaded from seeds/ in every prepare step (sql/03)
+-- ---------------------------------------------------------------------------------------------
+
+CREATE OR ALTER TABLE ref.country (
+    iso3 VARCHAR(3) NOT NULL,
+    country_name VARCHAR(100) NOT NULL,
+    table_name VARCHAR(100) NOT NULL,
+    CONSTRAINT pk_country PRIMARY KEY (iso3)
+)
+COMMENT = 'One row per country that has members: its ISO 3166-1 alpha-3 code and its target table';
+
+CREATE OR ALTER TABLE ref.country_alias (
+    alias VARCHAR(100) NOT NULL,
+    iso3 VARCHAR(3) NOT NULL,
+    CONSTRAINT pk_country_alias PRIMARY KEY (alias)
+)
+COMMENT = 'Other codes that sources send, and the country each one means (DQ-12)';
+
+CREATE OR ALTER TABLE ref.allowed_value (
+    field VARCHAR(50) NOT NULL,
+    allowed_value VARCHAR(50) NOT NULL,
+    CONSTRAINT pk_allowed_value PRIMARY KEY (field, allowed_value)
+)
+COMMENT = 'The known values of each coded field (DQ-14)';

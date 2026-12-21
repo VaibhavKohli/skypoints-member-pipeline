@@ -3,7 +3,7 @@
 -- Deliverable: D2, D5
 -- Engines:     Snowflake, DuckDB
 -- Runs in:     transaction 2, after sql/30
--- Inputs:      control.run_context, staging.member_candidate, dq.dq_result
+-- Inputs:      control.run_context, staging.member_candidate, dq.dq_result, ref.country_alias
 -- Outputs:     dq.quarantine, staging.member
 --
 -- - Age: completed years on as_of_date. A 29 February birthday is reached on 1 March in a
@@ -63,7 +63,7 @@ SELECT
     c.tier_code,
     c.agent_name,
     c.state,
-    c.country,
+    COALESCE(a.iso3, c.country) AS country_code,
     c.post_code,
     c.dob,
     c.active_member,
@@ -94,4 +94,5 @@ LEFT JOIN (
     ON q.run_id = c.run_id
         AND q.source_file = c.source_file
         AND q.file_row_number = c.file_row_number
+LEFT JOIN ref.country_alias AS a ON a.alias = c.country  -- DQ-12
 WHERE q.run_id IS NULL;

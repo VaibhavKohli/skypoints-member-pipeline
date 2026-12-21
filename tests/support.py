@@ -10,6 +10,7 @@ import duckdb
 
 from skypoints.config import MEMBER_FIELDS, ROOT, load_sources
 from skypoints.db import create_tables
+from skypoints.render import render_reference_data
 
 SOURCES = load_sources(ROOT / "config" / "sources.toml")
 CASES_DIR = Path(__file__).parent / "cases"
@@ -32,9 +33,10 @@ def read_cases(name: str) -> list[dict[str, str]]:
 
 
 def new_database() -> duckdb.DuckDBPyConnection:
-    """Create an empty in-memory database with every table."""
+    """Create an empty in-memory database with every table and the reference data."""
     con = duckdb.connect()
     create_tables(con)
+    con.execute(render_reference_data())
     return con
 
 

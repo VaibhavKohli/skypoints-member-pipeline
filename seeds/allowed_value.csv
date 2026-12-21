@@ -1,0 +1,10 @@
+field,allowed_value
+tier_code,GLD
+tier_code,PLT
+tier_code,SLV
+active_member,A
+active_member,I
+member_type,C
+member_type,I
+status,COMPLETED
+status,PENDING

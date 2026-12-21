@@ -344,13 +344,14 @@ Files: `sql/31_member_staging.sql`, `sql/02_tables.sql` (`dq.quarantine`),
 
 ### C19 · MVP · `feat(dq): standardise countries and check allowed values and lengths (T-045 to T-047)`
 Files: `seeds/country.csv`, `seeds/country_alias.csv`, `seeds/allowed_value.csv`,
-`sql/30_member_dq.sql`, `tests/test_dq_values.py`.
-- [ ] **T-045** Given `AU` or `PHIL`, when the rules run, then `AUS` or `PHL`, with
+`sql/02_tables.sql` (`ref.*`), `sql/30_member_dq.sql`, `src/skypoints/render.py` (loads the seeds),
+`tests/test_dq_values.py`, `tests/test_render.py`.
+- [x] **T-045** Given `AU` or `PHIL`, when the rules run, then `AUS` or `PHL`, with
   `COUNTRY_STANDARDISED` (DQ-12). Given `GBR` (not in `ref.country`) or no country, then
   `COUNTRY_UNKNOWN` (DQ-13), with action quarantine.
-- [ ] **T-046** Given tier `GOLD`, active flag `X` or member type `Z`, when the rules run, then the
+- [x] **T-046** Given tier `GOLD`, active flag `X` or member type `Z`, when the rules run, then the
   row is staged, with `VALUE_NOT_ALLOWED` (DQ-14).
-- [ ] **T-047** Given a 19-character Member ID or a 6-character State, when the rules run, then
+- [x] **T-047** Given a 19-character Member ID or a 6-character State, when the rules run, then
   `LENGTH_EXCEEDED` (DQ-15), with action quarantine.
 
 ### C20 · MVP · `feat(dq): check key uniqueness within a file (T-048, T-049)`
