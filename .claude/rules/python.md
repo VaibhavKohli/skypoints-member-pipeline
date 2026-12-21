@@ -17,7 +17,8 @@ paths: ["**/*.py"]
   wins, routing, the redemption upsert) live once, in the shared SQL under `sql/` (ADR-0003).
   Python runs them; it never re-implements them.
 - Config-driven parsing: each source (AUS, USA, IND, the flat file, the JSON feed) is described
-  in config: column mapping, date formats, delimiter, file type. A new source is a config change.
+  in config: file format (which implies the delimiter), column mapping, date formats. A new source
+  is a config change.
 - Never call `date.today()` or `datetime.now()` in business logic. Take `as_of_date: date`,
   and store the value used next to `Age` and `Stale_Member`. The CLI reads the UTC clock once
   per run and injects it as the run timestamp.
