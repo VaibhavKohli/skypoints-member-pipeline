@@ -324,12 +324,12 @@ Files: `sql/31_member_staging.sql`, `sql/02_tables.sql` (`staging.member`), `tes
 
 ### C17 · MVP · `feat(dq): check mandatory fields, missing optional values and future dates (T-040 to T-042)`
 Files: `sql/30_member_dq.sql`, `tests/test_dq_rows.py`.
-- [ ] **T-040** Given a candidate without Member Name, Member ID or Enrollment Date, when the
+- [x] **T-040** Given a candidate without Member Name, Member ID or Enrollment Date, when the
   rules run, then `MISSING_MANDATORY_FIELD` (DQ-05), with action quarantine.
-- [ ] **T-041** Given a member without DOB, or without Last Flight Date, when staged, then the row
+- [x] **T-041** Given a member without DOB, or without Last Flight Date, when staged, then the row
   is staged with Age or Stale_Member NULL, and a `DOB_MISSING` or `FLIGHT_DATE_MISSING` warning
   (DQ-07, DQ-08). Delivery 1 has 4 `DOB_MISSING`.
-- [ ] **T-042** Given a DOB or Last Flight Date after the delivery's business date, when the rules
+- [x] **T-042** Given a DOB or Last Flight Date after the delivery's business date, when the rules
   run, then `DATE_AFTER_AS_OF` (DQ-11), with action quarantine.
 
 ### C18 · MVP · `feat(dq): route quarantined rows to dq.quarantine (T-043, T-044)`

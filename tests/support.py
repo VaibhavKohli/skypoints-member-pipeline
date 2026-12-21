@@ -135,3 +135,27 @@ def add_candidate(con: duckdb.DuckDBPyConnection, **values: object) -> None:
         f" VALUES ({', '.join('?' * len(row))})",
         list(row.values()),
     )
+
+
+def add_result(
+    con: duckdb.DuckDBPyConnection, *, rule_id: str, file_row_number: int, field: str | None
+) -> None:
+    """Insert a result of typing about one of add_candidate's records."""
+    con.execute(
+        "INSERT INTO dq.dq_result (run_id, feed, rule_id, reason_code, action, source_id,"
+        " source_file, file_row_number, field)"
+        " SELECT run_id, feed, ?, 'TEST', ?, 'FLAT', 'members.txt', ?, ? FROM control.run_context",
+        [rule_id, "standardise" if rule_id == "DQ-06" else "quarantine", file_row_number, field],
+    )
+
+
+def read_results(con: duckdb.DuckDBPyConnection, *rule_ids: str) -> list[tuple[object, ...]]:
+    """Read what the given rules found in the current run, in rule and row order."""
+    return con.execute(
+        "SELECT r.rule_id, r.reason_code, r.action, r.file_row_number, r.record_key, r.field,"
+        " r.raw_value FROM dq.dq_result AS r"
+        " INNER JOIN control.run_context AS ctx ON ctx.run_id = r.run_id"
+        " WHERE LIST_CONTAINS(?, r.rule_id)"
+        " ORDER BY r.rule_id, r.source_file, r.file_row_number, r.field",
+        [list(rule_ids)],
+    ).fetchall()
