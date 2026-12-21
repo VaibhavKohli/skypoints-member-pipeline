@@ -520,6 +520,13 @@ Files: `sql/60_redemption.sql`, `sql/02_tables.sql` (`core.redemption`),
   `ORPHAN_REDEMPTION` (DQ-21). Once a member delivery adds `GLOBAL:999999`, the next
   redemption run counts no orphan.
 
+Added by the section review:
+- [x] **T-098** Given a `txn_id` in two files of one delivery, with the same feed date and extraction
+  time, when run, then both are quarantined (DQ-20): the file name would have decided. Given a
+  `feed_date` or `txn_date` after the business date, then it is quarantined (DQ-11). Given a missing
+  optional key, a JSON `null` or an unknown key, then it is counted (DQ-02, DQ-06, DQ-03). Given half
+  an emoji, then the document is invalid (DQ-18), and the run doesn't crash.
+
 ## 8. The redemption join view and the end-to-end test
 
 ### C29 · MVP · `feat(analytics): the redemption join view (T-073)`

@@ -23,7 +23,13 @@ from skypoints.parse import Parsed, parse_date, parse_text
 from skypoints.readers import split_records
 from skypoints.readers.json_reader import Document, parse_document
 from skypoints.readers.records import RawRecord, Row
-from skypoints.rules import NULL_TOKEN, REDEMPTION_INVALID, Finding
+from skypoints.rules import (
+    NULL_TOKEN,
+    REDEMPTION_INVALID,
+    SCHEMA_MISSING_OPTIONAL_COLUMN,
+    SCHEMA_UNEXPECTED_COLUMN,
+    Finding,
+)
 from skypoints.runlog import FileStatus, LocatedFinding, Run, log_findings
 
 # The column order of the inserts below. Each member field has a raw and a typed column.
@@ -161,13 +167,21 @@ def type_redemption(
             continue
         raw = redemption.get(name)
         value = values[column.field] = _type_redemption_value(column, raw)
-        if value is not None or (raw is None and not column.mandatory):
+        if value is not None:
             continue
-        if isinstance(raw, str) and not column.mandatory:  # only a null token types to NULL
-            findings.append(Finding(NULL_TOKEN, column.field, raw))
+        if not column.mandatory and name not in redemption:
+            findings.append(Finding(SCHEMA_MISSING_OPTIONAL_COLUMN, column.field, name))
+        elif not column.mandatory and (raw is None or isinstance(raw, str)):
+            # Text that types to NULL is a null token, and so is JSON's own null.
+            findings.append(Finding(NULL_TOKEN, column.field, "null" if raw is None else raw))
         else:
             sent = _as_json(raw) if name in redemption else None
             findings.append(Finding(REDEMPTION_INVALID, column.field, sent))
+    findings.extend(
+        Finding(SCHEMA_UNEXPECTED_COLUMN, raw_value=name)
+        for name in redemption
+        if name not in source.columns
+    )
     return values, findings
 
 
@@ -186,10 +200,12 @@ def load_redemption_candidates(con: duckdb.DuckDBPyConnection, run: Run, file: I
     """Type a landed file's redemptions into staging.redemption_candidate. Returns how many rows."""
     if file.status is not FileStatus.LOADED or file.source is None:
         return 0
-    candidates = [
-        candidate
+    documents = [
+        parse_document(record, file.source)
         for record in _read_landed(con, file, "landing.redemption_record")
-        for candidate in type_document(file.source, parse_document(record, file.source))
+    ]
+    candidates = [
+        candidate for document in documents for candidate in type_document(file.source, document)
     ]
     if candidates:  # executemany refuses an empty list
         con.executemany(
@@ -205,26 +221,29 @@ def load_redemption_candidates(con: duckdb.DuckDBPyConnection, run: Run, file: I
                 for candidate in candidates
             ],
         )
-    log_findings(
-        con,
-        run,
-        file.delivered,
-        [
-            LocatedFinding(
-                finding,
-                candidate.record.file_row_number,
-                candidate.array_index,
-                record_key=cast("str | None", candidate.values.get("txn_id")),
-            )
-            for candidate in candidates
-            for finding in candidate.findings
-        ],
-    )
+    findings = [
+        LocatedFinding(
+            finding,
+            candidate.record.file_row_number,
+            candidate.array_index,
+            record_key=cast("str | None", candidate.values.get("txn_id")),
+        )
+        for candidate in candidates
+        for finding in candidate.findings
+    ]
+    findings += [
+        LocatedFinding(
+            Finding(SCHEMA_UNEXPECTED_COLUMN, raw_value=key), document.record.file_row_number
+        )
+        for document in documents
+        for key in document.unexpected_keys
+    ]
+    log_findings(con, run, file.delivered, findings)
     return len(candidates)
 
 
 def _as_json(value: object) -> str:
-    """Write a JSON value as sent, so that "12000" and 12000 look different in a finding."""
+    """Write a value as JSON, so that "12000" and 12000 look different in a finding."""
     return json.dumps(value, ensure_ascii=False)
 
 

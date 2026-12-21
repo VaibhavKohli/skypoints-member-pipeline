@@ -133,7 +133,7 @@ def _render(template: Path, seeds_dir: Path) -> Iterator[str]:
     _, body = template.read_text(encoding="utf-8").split("\n\n", maxsplit=1)
     for country in read_countries(seeds_dir):
         sql = body
-        for name, value in country.items():  # the country name is inside a string literal
+        for name, value in country.items():  # the DDL has the country's name in a string
             sql = sql.replace(f"{{{{{name}}}}}", value.replace("'", "''"))
         yield sql
 

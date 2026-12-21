@@ -227,3 +227,170 @@ def test_t069_given_a_redemption_run_when_logged_then_it_moves_its_own_feeds_dat
     assert con.execute("SELECT DISTINCT as_of_date FROM core.member_current").fetchall() == [
         (date(2022, 9, 13),)
     ]
+
+
+def run_files(
+    con: duckdb.DuckDBPyConnection,
+    root: Path,
+    name: str,
+    files: dict[str, tuple[str, dict[str, object]]],
+    **delivery: str,
+) -> RunResult:
+    """Run a redemption delivery whose files each hold one (feed date, redemption) of member 1."""
+    texts = {
+        path: (
+            "REDEMPTIONS",
+            json.dumps({"member_id": "1", "feed_date": feed_date, "redemptions": [redemption]}),
+        )
+        for path, (feed_date, redemption) in files.items()
+    }
+    control = write_delivery(
+        root, name, texts, feed="redemptions", business_date="2024-01-16", **delivery
+    )
+    return run_delivery(con, control, RUN_TS, root=root)
+
+
+def test_t098_given_one_txn_id_in_two_files_at_the_same_time_when_run_then_both_are_quarantined(
+    tmp_path: Path,
+) -> None:
+    con = connect()
+
+    run_files(
+        con,
+        tmp_path,
+        "r1",
+        {
+            "a.jsonl": ("20240116", redeem("RX1", miles_redeemed=100)),
+            "b.jsonl": ("20240116", redeem("RX1", miles_redeemed=200)),
+        },
+    )
+
+    assert [(key, action) for _, _, action, key, *_ in read_results(con, "DQ-20")] == [
+        ("RX1", "quarantine"),
+        ("RX1", "quarantine"),
+    ]
+    assert read_txn_ids(con) == []
+
+
+def test_t098_given_one_txn_id_in_two_files_of_different_feed_dates_when_run_then_the_later_wins(
+    tmp_path: Path,
+) -> None:
+    con = connect()
+
+    run_files(
+        con,
+        tmp_path,
+        "r1",
+        {
+            "a.jsonl": ("20240116", redeem("RX1", status="COMPLETED")),
+            "b.jsonl": ("20240115", redeem("RX1", status="PENDING")),
+        },
+    )
+
+    assert read_results(con, "DQ-20") == []
+    assert con.execute("SELECT status FROM core.redemption").fetchall() == [("COMPLETED",)]
+
+
+@pytest.mark.parametrize("order", [(0, 1), (1, 0)], ids=["in-order", "reversed"])
+def test_t098_given_one_feed_date_sent_twice_when_run_then_the_later_extraction_wins(
+    order: tuple[int, int], tmp_path: Path
+) -> None:
+    con = connect()
+    versions = [
+        ("z.jsonl", "PENDING", "2024-01-16T06:00:00Z"),
+        ("a.jsonl", "COMPLETED", "2024-01-16T18:00:00Z"),
+    ]
+
+    for index in order:
+        path, status, extracted_at = versions[index]
+        files = {path: ("20240116", redeem("RX1", status=status))}
+        run_files(con, tmp_path, f"r{index}", files, extracted_at=extracted_at)
+
+    assert con.execute("SELECT status, source_file FROM core.redemption").fetchall() == [
+        ("COMPLETED", "a.jsonl")
+    ]
+
+
+def test_t098_given_a_valid_and_an_invalid_copy_when_run_then_neither_is_kept(
+    tmp_path: Path,
+) -> None:
+    con = connect()
+
+    run_feed(con, tmp_path, ("1", [redeem("RX1"), redeem("RX1", miles_redeemed="100")]))
+
+    assert read_txn_ids(con) == []
+    assert con.execute(
+        "SELECT rule_id, array_index FROM dq.quarantine ORDER BY 1, 2"
+    ).fetchall() == [
+        ("DQ-19", 1),
+        ("DQ-20", 0),
+        ("DQ-20", 1),
+    ]
+
+
+@pytest.mark.parametrize("field", ["feed_date", "txn_date"])
+def test_t098_given_a_date_after_the_business_date_when_run_then_it_is_quarantined(
+    field: str, tmp_path: Path
+) -> None:
+    con = connect()
+    feed_date = "20250115" if field == "feed_date" else "20240116"
+    txn_date = "20250115" if field == "txn_date" else "20240110"
+
+    run_files(con, tmp_path, "r1", {"a.jsonl": (feed_date, redeem("RX1", txn_date=txn_date))})
+
+    # Kept, a feed dated 2025 would beat every later correction of 2024.
+    assert read_results(con, "DQ-11") == [
+        ("R0001", "DATE_AFTER_AS_OF", "quarantine", "RX1", 0, "2025-01-15")
+    ]
+    assert read_txn_ids(con) == []
+
+
+def test_t098_given_an_older_version_kept_by_mistake_when_the_run_ends_then_it_is_rejected(
+    tmp_path: Path,
+) -> None:
+    con = connect()
+    keep_an_old_version = (
+        "UPDATE core.redemption SET feed_date = '2024-01-14' WHERE txn_id = 'RX10092';"
+    )
+    sql_dir = break_staging(tmp_path, keep_an_old_version, after="60_redemption.sql")
+
+    result = run_delivery(con, FEED_1, RUN_TS, sql_dir=sql_dir)
+
+    assert result.status is RunStatus.REJECTED
+    assert read_results(con, "DQ-22")[0][-1] == "accepted redemptions 2, kept 1"
+
+
+def test_t098_given_a_rejected_redemption_run_when_it_runs_again_then_it_equals_a_clean_run(
+    tmp_path: Path,
+) -> None:
+    con = connect()
+    lose_all = break_staging(tmp_path, "DELETE FROM core.redemption;", after="60_redemption.sql")
+    assert run_delivery(con, FEED_1, RUN_TS, sql_dir=lose_all).status is RunStatus.REJECTED
+
+    assert run_delivery(con, FEED_1, RUN_TS).status is RunStatus.SUCCEEDED
+
+    assert read_txn_ids(con) == ["RX10091", "RX10092"]
+    assert con.execute("SELECT COUNT(*) FROM landing.redemption_record").fetchone() == (1,)
+
+
+def test_t098_given_an_array_file_and_an_unknown_source_when_run_then_each_is_accounted_for(
+    tmp_path: Path,
+) -> None:
+    con = connect()
+    document = {"member_id": "1", "feed_date": "20240115", "redemptions": [redeem("RX1")]}
+    other = document | {"redemptions": [redeem("RX2")]}
+    files = {
+        "array.json": ("REDEMPTIONS", json.dumps([document, other], indent=1)),
+        "other.jsonl": ("PARTNER_X", json.dumps(document)),
+    }
+    control = write_delivery(tmp_path, "r1", files, feed="redemptions", business_date="2024-01-15")
+
+    result = run_delivery(con, control, RUN_TS, root=tmp_path)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert read_txn_ids(con) == ["RX1", "RX2"]
+    assert con.execute(
+        "SELECT source_file, COUNT(*), COUNT(raw_json) FROM landing.redemption_record"
+        " GROUP BY source_file ORDER BY source_file"
+    ).fetchall() == [("array.json", 2, 2), ("other.jsonl", 1, 1)]
+    assert [code for _, code, *_ in read_results(con, "DQ-01")] == ["SOURCE_UNKNOWN"]

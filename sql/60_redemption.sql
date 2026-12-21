@@ -11,10 +11,11 @@
 
 DELETE FROM dq.dq_result
 WHERE run_id = (SELECT run_id FROM control.run_context)
-    AND rule_id IN ('DQ-14', 'DQ-20', 'DQ-21');
+    AND rule_id IN ('DQ-11', 'DQ-14', 'DQ-20', 'DQ-21');
 
--- DQ-20: a transaction repeats within a file. Nothing says which copy is right, and miles carry
--- value, so every copy is withheld.
+-- DQ-20: a transaction repeats within a file, or in two files of the run with the same feed date
+-- and extraction time. Nothing says which copy is right, and miles carry value, so every copy is
+-- withheld.
 INSERT INTO dq.dq_result (
     run_id, feed, rule_id, reason_code, action, source_id, source_file, file_row_number,
     array_index, record_key, field, raw_value
@@ -35,7 +36,32 @@ SELECT
 FROM control.run_context AS ctx
 INNER JOIN staging.redemption_candidate AS c ON c.run_id = ctx.run_id
 WHERE c.txn_id IS NOT NULL
-QUALIFY COUNT(*) OVER (PARTITION BY c.source_file, c.txn_id) > 1;
+QUALIFY COUNT(*) OVER (PARTITION BY c.source_file, c.txn_id) > 1
+    OR COUNT(*) OVER (PARTITION BY c.txn_id, c.feed_date, c.extracted_at) > 1;
+
+-- DQ-11: a feed or transaction dated after the delivery's business date. A feed date in the future
+-- would beat every later correction.
+INSERT INTO dq.dq_result (
+    run_id, feed, rule_id, reason_code, action, source_id, source_file, file_row_number,
+    array_index, record_key, field, raw_value
+)
+SELECT
+    ctx.run_id,
+    ctx.feed,
+    'DQ-11',
+    'DATE_AFTER_AS_OF',
+    'quarantine',
+    c.source_id,
+    c.source_file,
+    c.file_row_number,
+    c.array_index,
+    c.txn_id,
+    f.field,
+    CAST(CASE f.field WHEN 'feed_date' THEN c.feed_date ELSE c.txn_date END AS VARCHAR)
+FROM control.run_context AS ctx
+INNER JOIN staging.redemption_candidate AS c ON c.run_id = ctx.run_id
+CROSS JOIN (VALUES ('feed_date'), ('txn_date')) AS f (field)
+WHERE CASE f.field WHEN 'feed_date' THEN c.feed_date ELSE c.txn_date END > ctx.as_of_date;
 
 -- DQ-14: an unknown status passes with a warning.
 INSERT INTO dq.dq_result (

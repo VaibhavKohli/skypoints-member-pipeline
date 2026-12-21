@@ -192,3 +192,12 @@ def test_t097_given_a_country_table_that_the_seeds_no_longer_list_when_run_then_
 
     assert con.execute("SELECT run_id FROM control.run_log").fetchall() == [("R0001",)]
     assert con.execute("SELECT COUNT(*) FROM ref.country WHERE iso3 = 'IND'").fetchone() == (1,)
+
+
+def test_t098_given_an_empty_country_table_that_is_no_longer_listed_when_run_then_it_succeeds(
+    tmp_path: Path,
+) -> None:
+    con = connect()
+    prepare(con, SQL_DIR, copy_seeds(tmp_path, UNITED_KINGDOM))
+
+    assert run_delivery(con, DELIVERY_1, RUN_TS).status is RunStatus.SUCCEEDED

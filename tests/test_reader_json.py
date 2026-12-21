@@ -44,6 +44,7 @@ def test_t023_given_a_top_level_array_when_read_then_each_element_is_a_document_
         pytest.param("", id="a-blank-line"),
         pytest.param('"223457"', id="not-an-object"),
         pytest.param("[" * 100_000, id="nested-too-deeply"),
+        pytest.param(OTHER.replace("[]", '[{"partner": "Caf\\ud83d"}]'), id="half-an-emoji"),
         pytest.param('{"member_id": "1", "feed_date": "20240115"}', id="no-redemptions"),
         pytest.param(OTHER.replace("[]", "{}"), id="redemptions-not-an-array"),
         pytest.param(OTHER.replace('"223458"', "223458"), id="a-numeric-member-id"),

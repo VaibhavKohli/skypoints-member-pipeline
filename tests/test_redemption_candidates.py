@@ -111,16 +111,39 @@ def test_t068_given_a_missing_key_or_no_object_when_flattened_then_it_is_quarant
     ]
 
 
-def test_t068_given_optional_values_missing_when_flattened_then_they_are_null(
+@pytest.mark.parametrize(
+    ("changes", "finding"),
+    [
+        pytest.param({"status": "NULL"}, ("DQ-06", "status", "NULL"), id="a-null-token"),
+        pytest.param({"status": None}, ("DQ-06", "status", "null"), id="a-json-null"),
+        pytest.param({"status": ...}, ("DQ-02", "status", "status"), id="no-such-key"),
+        pytest.param({"channel": "app"}, ("DQ-03", None, "channel"), id="an-unknown-key"),
+    ],
+)
+def test_t098_given_an_optional_key_missing_or_an_unknown_one_when_flattened_then_it_is_counted(
+    changes: dict[str, object], finding: tuple[str, str | None, str], tmp_path: Path
+) -> None:
+    redemption = {k: v for k, v in (GOOD | changes).items() if v is not ...}
+
+    con = type_redemptions(tmp_path, redemption)
+
+    assert [
+        (rule_id, field, raw_value)
+        for rule_id, _, _, _, _, _, field, raw_value in read_findings(con)
+    ] == [finding]
+    rows = con.execute("SELECT txn_id, status FROM staging.redemption_candidate").fetchall()
+    assert rows == [("RX1", None if "status" in changes else "COMPLETED")]
+
+
+def test_t098_given_an_unknown_key_in_the_document_when_flattened_then_it_is_counted_once(
     tmp_path: Path,
 ) -> None:
-    con = type_redemptions(tmp_path, GOOD | {"partner": None, "status": "NULL"})
+    document = {"member_id": "1", "feed_date": "20240115", "country": "IND", "redemptions": [GOOD]}
 
-    assert con.execute("SELECT partner, status FROM staging.redemption_candidate").fetchall() == [
-        (None, None)
-    ]
+    con = type_documents(tmp_path, json.dumps(document))
+
     assert read_findings(con) == [
-        ("DQ-06", "NULL_TOKEN", "standardise", 1, 0, "RX1", "status", "NULL")
+        ("DQ-03", "SCHEMA_UNEXPECTED_COLUMN", "warn", 1, None, None, None, "country")
     ]
 
 

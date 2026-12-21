@@ -22,6 +22,7 @@ class Document:
     member_id: str = ""
     feed_date: str = ""
     redemptions: Sequence[Any] = ()
+    unexpected_keys: Sequence[str] = ()  # not in the source's config; landing keeps them
     finding: Finding | None = None
 
 
@@ -47,13 +48,14 @@ def parse_document(record: RawRecord, source: SourceConfig) -> Document:
             object_pairs_hook=_reject_repeated_keys,
             parse_constant=_reject_constant,
         )
+        json.dumps(content, ensure_ascii=False).encode()  # fails on half an emoji ("\\ud83d")
     except (ValueError, RecursionError):  # RecursionError: nested too deeply to read
         return invalid
     if not isinstance(content, dict):
         return invalid
 
-    member_id = content.get(source.column_for("member_id"))
-    feed_date = content.get(source.column_for("feed_date"))
+    member_key, date_key = source.column_for("member_id"), source.column_for("feed_date")
+    member_id, feed_date = content.get(member_key), content.get(date_key)
     redemptions = content.get("redemptions")
     if not (
         isinstance(member_id, str)
@@ -63,7 +65,8 @@ def parse_document(record: RawRecord, source: SourceConfig) -> Document:
         and isinstance(redemptions, list)
     ):
         return invalid
-    return Document(record, member_id, feed_date, redemptions)
+    unexpected = [key for key in content if key not in {member_key, date_key, "redemptions"}]
+    return Document(record, member_id, feed_date, redemptions, unexpected)
 
 
 def _read_elements(array: str) -> list[RawRecord]:

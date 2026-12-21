@@ -104,7 +104,12 @@ WITH counted AS (
             ON q.source_file = r.source_file
                 AND q.file_row_number = r.file_row_number
                 AND q.array_index IS NOT DISTINCT FROM r.array_index
-        LEFT JOIN core.redemption AS k ON k.txn_id = r.txn_id
+        LEFT JOIN core.redemption AS k
+            ON k.txn_id = r.txn_id
+                AND (
+                    k.feed_date > r.feed_date
+                    OR (k.feed_date = r.feed_date AND k.extracted_at >= r.extracted_at)
+                )
         WHERE r.run_id = (SELECT run_id FROM control.run_context)
         GROUP BY r.source_file
     ) AS c ON c.source_file = f.path
