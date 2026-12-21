@@ -58,6 +58,8 @@ ruff targets `py311`, and mypy 3.11.
   `python -m skypoints --version` runs, then it prints the version and exits 0.
 - [x] **T-081** (characterisation) Given one tool that fails, when `python tasks.py check` runs,
   then the other tools still run and it exits 1. CI relies on this.
+- [x] **T-085** (added by the section review) Given no failing tool, when `python tasks.py check`
+  runs, then it exits 0. Given no `.venv`, then it exits 1 and runs nothing.
 
 ## 2. Source configs and parsing
 

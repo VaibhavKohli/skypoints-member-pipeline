@@ -17,7 +17,7 @@ Each deliverable and each data issue mapped to its design, its planned files and
 | D3 | Country tables, latest record wins | §9, §10, §11 | 0001, 0004 | `sql/40_member_current.sql`, `sql/55_country_table_refresh.template.sql`, `sql/56_country_tables_refresh.sql`, `seeds/country.csv`, `seeds/country_alias.csv` | T-053 to T-062, T-064, T-065 |
 | D4 | The JSON flattened, and joined to members | §12 | 0001 | `src/skypoints/readers/json_reader.py`, `src/skypoints/candidates.py`, `sql/21_type_redemption_candidates.sql`, `sql/60_redemption.sql`, `sql/70_analytics_views.sql` | T-022, T-023, T-067 to T-073 |
 | D5 | Validations | §13; `dq_rules.md` | 0002 | `src/skypoints/control.py`, `src/skypoints/header.py`, `src/skypoints/parse.py`, `sql/30_member_dq.sql`, `sql/31_member_staging.sql`, `sql/80_reconciliation.sql`, `sql/81_dq_summary.sql` | every rule's tests in `dq_rules.md`; T-050, T-076 |
-| D6 | Live demo, locally, with no credentials | §15, §18, §19 | 0003 | `tasks.py`, `Makefile`, `src/skypoints/cli.py`, `data/demo/`, `DEMO.md`, `README.md` | T-001, T-024, T-076, T-080, T-081 |
+| D6 | Live demo, locally, with no credentials | §15, §18, §19 | 0003 | `tasks.py`, `Makefile`, `src/skypoints/cli.py`, `data/demo/`, `DEMO.md`, `README.md` | T-001, T-024, T-076, T-080, T-081, T-085 |
 | D7 | Billions of records a day | §16, §17, §20 to §23 | 0003, 0004 | `sql/10_stages_and_formats.sql`, `sql/11_copy_into_landing.sql`, `sql/90_tasks.sql`, `sql/99_trial_runbook.sql` | V-02, V-03, V-07 to V-17 |
 
 ## Beyond the brief

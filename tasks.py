@@ -4,6 +4,8 @@ Standard library only. It calls the virtual environment's interpreter directly, 
 activating (docs/design.md §19).
 """
 
+from __future__ import annotations  # so that an older Python reaches setup's version message
+
 import argparse
 import shutil
 import subprocess
