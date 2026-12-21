@@ -357,5 +357,7 @@ and stops for review; and splitting planning from building keeps design decision
   - The end-to-end test compares the demo's outputs with files written by hand from `design.md` §15.
     They matched the first time, and a deliberately wrong value was caught.
   - A script checked that every ticked case has a test, and every data issue at least one built test.
+  - A clean clone from GitHub, on the owner's Windows PC with Python 3.13: `setup`, `check` (402 tests)
+    and `demo` all passed at commit 883cc84.
   - **Not verified:** nothing has run on a Snowflake account. The README lists the open VERIFY items.
   - The owner hasn't reviewed the code of this run yet.
