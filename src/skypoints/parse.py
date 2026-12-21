@@ -29,16 +29,24 @@ FIRST_SERIAL = 61
 
 @dataclass(frozen=True)
 class Parsed(Generic[Value]):
-    """A typed value, and the parse rule that applied to it, if any."""
+    """A raw value, what it was typed as, and the parse rule that applied to it, if any."""
 
+    raw: str
     value: Value | None
     reason: Reason | None = None
+
+
+def parse_text(raw: str) -> Parsed[str]:
+    """Keep a raw value as text, whatever it looks like: a Member ID is never a number."""
+    if raw in NULL_TOKENS:
+        return Parsed(raw, None, NULL_TOKEN)
+    return Parsed(raw, raw)
 
 
 def parse_date(raw: str, date_format: DateFormat) -> Parsed[date]:
     """Parse a raw date strictly by its configured format."""
     if raw in NULL_TOKENS:
-        return Parsed(None, NULL_TOKEN)
+        return Parsed(raw, None, NULL_TOKEN)
     # DQ-10: a number that lost its leading zero. Only safe where the format starts with the month.
     padded = date_format is DateFormat.MMDDYYYY and re.fullmatch("[0-9]{7}", raw) is not None
     if date_format is DateFormat.EXCEL_OR_ISO and re.fullmatch("[0-9]+", raw):
@@ -46,8 +54,8 @@ def parse_date(raw: str, date_format: DateFormat) -> Parsed[date]:
     else:
         value = _match_date(f"0{raw}" if padded else raw, date_format)
     if value is None:
-        return Parsed(None, INVALID_DATE)
-    return Parsed(value, DATE_ZERO_PADDED if padded else None)
+        return Parsed(raw, None, INVALID_DATE)
+    return Parsed(raw, value, DATE_ZERO_PADDED if padded else None)
 
 
 def _match_date(text: str, date_format: DateFormat) -> date | None:

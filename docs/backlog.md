@@ -98,9 +98,9 @@ Files: `src/skypoints/parse.py`, `tests/test_parse_dates.py`, `tests/cases/date_
 
 ### C04 · MVP · `feat(parse): turn null tokens into counted NULLs and keep IDs as text (T-008, T-009)`
 Files: `src/skypoints/parse.py`, `tests/test_parse_values.py`.
-- [ ] **T-008** Given the raw `NULL` (AUS D2) or an empty value, when typed, then NULL, with a
+- [x] **T-008** Given the raw `NULL` (AUS D2) or an empty value, when typed, then NULL, with a
   `NULL_TOKEN` standardisation (DQ-06) that keeps the raw value.
-- [ ] **T-009** Given the raw Member ID `00123`, when typed, then the string `00123`, never a
+- [x] **T-009** Given the raw Member ID `00123`, when typed, then the string `00123`, never a
   number (DI-03).
 
 ### C05 · MVP · `feat(schema): check each file's header against its source config (T-010 to T-013)`
