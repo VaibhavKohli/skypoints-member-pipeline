@@ -43,7 +43,8 @@ CREATE OR REPLACE FUNCTION landing.sha256_hex(raw_text VARCHAR)
     COMMENT = 'The record_hash audit column: SHA-256 of the raw record in UTF-8, in hex'
     AS 'SHA2(raw_text, 256)';
 
--- Invalid JSON gives NULL (DQ-18), and so does a repeated key.
+-- Invalid JSON gives NULL (DQ-18), and so does a repeated key. sql/21 lists what PARSE_JSON accepts
+-- and the local reader doesn't.
 CREATE OR REPLACE FUNCTION landing.to_json(raw_text VARCHAR)
     RETURNS VARIANT
     COMMENT = 'A redemption document as VARIANT, or NULL if the text is not valid JSON'

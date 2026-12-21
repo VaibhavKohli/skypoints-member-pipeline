@@ -597,6 +597,9 @@ Files: `sql/10_stages_and_formats.sql` (setup), `sql/11_copy_into_landing.sql` (
 - [x] Done: the files exist, and follow `.claude/rules/sql.md`. There is no new case:
   Snowflake-only SQL is checked on the trial account (V-02, V-03, V-14).
 
+Added by the section review (Snowflake-only, so without a case): a file whose records are in landing is
+never copied again, a file that a succeeded run loaded is skipped, and the two files hold no `USE`.
+
 ### C33 · EXTRA · `feat(snowflake): type member records on Snowflake`
 Files: `sql/15_parse_functions.sql` (prepare), `sql/20_type_member_candidates.sql`
 (transaction 2).

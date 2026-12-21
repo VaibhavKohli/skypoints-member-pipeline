@@ -204,6 +204,7 @@ These were cut to deliver D1 to D7 end to end first. Each has a design and test 
 | Freezing the business date when a file is rejected (C38) | ADR-0004 | The date moves, and the DQ summary shows the rejected file |
 | Reporting views: miles by country, tier and month; stale members by country (C39) | `design.md` §12 | The join view answers both with a `GROUP BY` |
 | Lints for the shared SQL and the file headers (C14, C40) | `design.md` §18, `.claude/rules/sql.md` | A reviewer checks the SQL against the same lists |
+| A redemption file that is one JSON array, on Snowflake (A14) | `sql/11` | It loads locally. On Snowflake, only one document per line works. |
 | Member typing on Snowflake (C33) | `design.md` §7 | Members are typed by Python only, so the member path doesn't run end to end on Snowflake |
 | Tasks and pipes, the trial runbook, and the xlsx export (C34) | `design.md` §16, §22 | A person runs the SQL files in order |
 | Generated parity checks between the engines (C35) | ADR-0003 | The case tables and golden files run on DuckDB only |

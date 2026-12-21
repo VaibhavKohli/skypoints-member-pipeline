@@ -177,10 +177,13 @@ def type_redemption(
         else:
             sent = _as_json(raw) if name in redemption else None
             findings.append(Finding(REDEMPTION_INVALID, column.field, sent))
+    expected = {
+        name for name, column in source.columns.items() if column.field not in DOCUMENT_FIELDS
+    }
     findings.extend(
         Finding(SCHEMA_UNEXPECTED_COLUMN, raw_value=name)
         for name in redemption
-        if name not in source.columns
+        if name not in expected
     )
     return values, findings
 

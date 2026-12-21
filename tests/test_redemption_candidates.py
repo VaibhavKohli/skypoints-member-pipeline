@@ -103,11 +103,12 @@ def test_t068_given_a_missing_key_or_no_object_when_flattened_then_it_is_quarant
 ) -> None:
     no_miles = {key: value for key, value in GOOD.items() if key != "miles_redeemed"}
 
-    con = type_redemptions(tmp_path, no_miles, "RX2")
+    con = type_redemptions(tmp_path, no_miles, "RX2", None)
 
     assert read_findings(con) == [
         ("DQ-19", "REDEMPTION_INVALID", "quarantine", 1, 0, "RX1", "miles_redeemed", None),
         ("DQ-19", "REDEMPTION_INVALID", "quarantine", 1, 1, None, None, '"RX2"'),
+        ("DQ-19", "REDEMPTION_INVALID", "quarantine", 1, 2, None, None, "null"),
     ]
 
 
@@ -118,6 +119,7 @@ def test_t068_given_a_missing_key_or_no_object_when_flattened_then_it_is_quarant
         pytest.param({"status": None}, ("DQ-06", "status", "null"), id="a-json-null"),
         pytest.param({"status": ...}, ("DQ-02", "status", "status"), id="no-such-key"),
         pytest.param({"channel": "app"}, ("DQ-03", None, "channel"), id="an-unknown-key"),
+        pytest.param({"member_id": "9"}, ("DQ-03", None, "member_id"), id="a-second-member-id"),
     ],
 )
 def test_t098_given_an_optional_key_missing_or_an_unknown_one_when_flattened_then_it_is_counted(

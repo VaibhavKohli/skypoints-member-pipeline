@@ -10,18 +10,22 @@
 -- - Dates need the exact YYYYMMDD shape before TRY_TO_DATE reads them.
 -- - Rows are read by path and SHA-256, whichever run landed them. The extraction time comes from
 --   this run's control file.
--- VERIFY: not run on Snowflake yet. Run the demo's two feeds, then compare
--- staging.redemption_candidate and dq.dq_result with the local ones.
--- - IS_INTEGER is TRUE for 12000 and FALSE for 12000.5. It may also be TRUE for 12000.0, which the
---   local typing refuses.
--- - FLATTEN with OUTER => TRUE gives one row, with a NULL INDEX, for a NULL input too.
+-- - Names are fully qualified, with no USE: it could commit the open transaction.
+--
+-- VERIFY: not run on Snowflake yet. The demo's two feeds have no bad value, so also load the cases of
+-- tests/test_redemption_candidates.py and tests/test_reader_json.py, and compare
+-- staging.redemption_candidate and dq.dq_result with the local ones. Points to watch:
+-- - FLATTEN with OUTER => TRUE gives one row, with a NULL INDEX, for a NULL input too;
+-- - IS_INTEGER is FALSE for 12000.5. It may be TRUE for 12000.0, which the local typing refuses;
+-- - NaN and half a surrogate pair make a document invalid locally. PARSE_JSON may accept them;
+-- - PARSE_JSON accepts a stray comma, as in [1,,2], and FLATTEN skips the gap. Locally the document
+--   is invalid;
+-- - raw_value holds the same JSON, but TO_JSON writes it without spaces.
 
-USE DATABASE skypoints;
+DELETE FROM skypoints.staging.redemption_candidate
+WHERE run_id = (SELECT run_id FROM skypoints.control.run_context);
 
-DELETE FROM staging.redemption_candidate
-WHERE run_id = (SELECT run_id FROM control.run_context);
-
-INSERT INTO staging.redemption_candidate (
+INSERT INTO skypoints.staging.redemption_candidate (
     run_id, delivery_id, source_id, source_file, file_sha256, file_row_number, array_index,
     raw_record, extracted_at, business_date, load_ts, record_hash, member_id, feed_date, txn_id,
     txn_date, partner, miles_redeemed, status
@@ -51,9 +55,9 @@ WITH document AS (
             AND IS_ARRAY(r.raw_json:redemptions),
             FALSE
         ) AS is_valid
-    FROM control.run_context AS ctx
-    INNER JOIN control.run_file AS f ON f.run_id = ctx.run_id AND f.status = 'LOADED'
-    INNER JOIN landing.redemption_record AS r
+    FROM skypoints.control.run_context AS ctx
+    INNER JOIN skypoints.control.run_file AS f ON f.run_id = ctx.run_id AND f.status = 'LOADED'
+    INNER JOIN skypoints.landing.redemption_record AS r
         ON r.source_file = f.path AND r.file_sha256 = f.sha256
 )
 
@@ -88,8 +92,14 @@ SELECT
         item.value:partner::VARCHAR,
         NULL
     ) AS partner,
-    IFF(IS_INTEGER(item.value:miles_redeemed), item.value:miles_redeemed::BIGINT, NULL)
-        AS miles_redeemed,
+    -- BIGINT is NUMBER(38, 0) here, so the 64-bit limit of the local typing is stated.
+    IFF(
+        IS_INTEGER(item.value:miles_redeemed)
+        AND item.value:miles_redeemed::NUMBER(38, 0)
+            BETWEEN -9223372036854775807 AND 9223372036854775807,
+        item.value:miles_redeemed::NUMBER(38, 0),
+        NULL
+    ) AS miles_redeemed,
     IFF(
         IS_VARCHAR(item.value:status) AND item.value:status::VARCHAR NOT IN ('', 'NULL'),
         item.value:status::VARCHAR,
@@ -100,17 +110,17 @@ FROM document AS d,
     -- index, so every document is accounted for (DQ-22).
     LATERAL FLATTEN(INPUT => IFF(d.is_valid, d.raw_json:redemptions, NULL), OUTER => TRUE) AS item;
 
-DELETE FROM dq.dq_result
-WHERE run_id = (SELECT run_id FROM control.run_context)
+DELETE FROM skypoints.dq.dq_result
+WHERE run_id = (SELECT run_id FROM skypoints.control.run_context)
     AND rule_id IN ('DQ-06', 'DQ-18', 'DQ-19')
     OR (
-        run_id = (SELECT run_id FROM control.run_context)
+        run_id = (SELECT run_id FROM skypoints.control.run_context)
         AND rule_id IN ('DQ-02', 'DQ-03')
         AND file_row_number IS NOT NULL
     );
 
 -- DQ-18: a document that isn't valid. A valid one always has a member ID.
-INSERT INTO dq.dq_result (
+INSERT INTO skypoints.dq.dq_result (
     run_id, feed, rule_id, reason_code, action, source_id, source_file, file_row_number
 )
 SELECT
@@ -122,15 +132,15 @@ SELECT
     c.source_id,
     c.source_file,
     c.file_row_number
-FROM control.run_context AS ctx
-INNER JOIN staging.redemption_candidate AS c ON c.run_id = ctx.run_id
+FROM skypoints.control.run_context AS ctx
+INNER JOIN skypoints.staging.redemption_candidate AS c ON c.run_id = ctx.run_id
 WHERE c.member_id IS NULL;
 
 -- Per redemption and field that has no typed value:
 -- - DQ-19: a mandatory value is missing or unusable, or an optional one has the wrong JSON type;
 -- - DQ-02: an optional key is missing;
 -- - DQ-06: an optional value is a null token, or JSON's own null.
-INSERT INTO dq.dq_result (
+INSERT INTO skypoints.dq.dq_result (
     run_id, feed, rule_id, reason_code, action, source_id, source_file, file_row_number,
     array_index, record_key, field, raw_value
 )
@@ -151,9 +161,9 @@ WITH untyped AS (
             WHEN IS_NULL_VALUE(sent) OR IS_VARCHAR(sent) THEN 'DQ-06'
             ELSE 'DQ-19'
         END AS rule_id
-    FROM control.run_context AS ctx
-    INNER JOIN staging.redemption_candidate AS c ON c.run_id = ctx.run_id
-    INNER JOIN landing.redemption_record AS r
+    FROM skypoints.control.run_context AS ctx
+    INNER JOIN skypoints.staging.redemption_candidate AS c ON c.run_id = ctx.run_id
+    INNER JOIN skypoints.landing.redemption_record AS r
         ON r.source_file = c.source_file
             AND r.file_sha256 = c.file_sha256
             AND r.file_row_number = c.file_row_number
@@ -199,7 +209,7 @@ SELECT
 FROM untyped;
 
 -- DQ-19: an entry of the array that isn't an object.
-INSERT INTO dq.dq_result (
+INSERT INTO skypoints.dq.dq_result (
     run_id, feed, rule_id, reason_code, action, source_id, source_file, file_row_number,
     array_index, raw_value
 )
@@ -214,17 +224,17 @@ SELECT
     c.file_row_number,
     c.array_index,
     TO_JSON(GET(r.raw_json:redemptions, c.array_index))
-FROM control.run_context AS ctx
-INNER JOIN staging.redemption_candidate AS c ON c.run_id = ctx.run_id
-INNER JOIN landing.redemption_record AS r
+FROM skypoints.control.run_context AS ctx
+INNER JOIN skypoints.staging.redemption_candidate AS c ON c.run_id = ctx.run_id
+INNER JOIN skypoints.landing.redemption_record AS r
     ON r.source_file = c.source_file
         AND r.file_sha256 = c.file_sha256
         AND r.file_row_number = c.file_row_number
 WHERE c.array_index IS NOT NULL
-    AND NOT IS_OBJECT(GET(r.raw_json:redemptions, c.array_index));
+    AND NOT COALESCE(IS_OBJECT(GET(r.raw_json:redemptions, c.array_index)), FALSE);
 
 -- DQ-03: a key that the source's config doesn't map, in a document or in one of its redemptions.
-INSERT INTO dq.dq_result (
+INSERT INTO skypoints.dq.dq_result (
     run_id, feed, rule_id, reason_code, action, source_id, source_file, file_row_number,
     array_index, record_key, raw_value
 )
@@ -235,8 +245,8 @@ WITH valid_document AS (
         c.source_file,
         c.file_sha256,
         c.file_row_number
-    FROM control.run_context AS ctx
-    INNER JOIN staging.redemption_candidate AS c ON c.run_id = ctx.run_id
+    FROM skypoints.control.run_context AS ctx
+    INNER JOIN skypoints.staging.redemption_candidate AS c ON c.run_id = ctx.run_id
     WHERE c.member_id IS NOT NULL
 )
 
@@ -252,9 +262,9 @@ SELECT
     NULL,
     NULL,
     k.key
-FROM control.run_context AS ctx
+FROM skypoints.control.run_context AS ctx
 INNER JOIN valid_document AS d ON d.run_id = ctx.run_id
-INNER JOIN landing.redemption_record AS r
+INNER JOIN skypoints.landing.redemption_record AS r
     ON r.source_file = d.source_file
         AND r.file_sha256 = d.file_sha256
         AND r.file_row_number = d.file_row_number,
@@ -273,9 +283,9 @@ SELECT
     c.array_index,
     c.txn_id,
     k.key
-FROM control.run_context AS ctx
-INNER JOIN staging.redemption_candidate AS c ON c.run_id = ctx.run_id
-INNER JOIN landing.redemption_record AS r
+FROM skypoints.control.run_context AS ctx
+INNER JOIN skypoints.staging.redemption_candidate AS c ON c.run_id = ctx.run_id
+INNER JOIN skypoints.landing.redemption_record AS r
     ON r.source_file = c.source_file
         AND r.file_sha256 = c.file_sha256
         AND r.file_row_number = c.file_row_number,
