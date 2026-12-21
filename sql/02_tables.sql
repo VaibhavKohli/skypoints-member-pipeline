@@ -249,6 +249,30 @@ CREATE OR ALTER TABLE core.member_current (
 COMMENT = 'The latest record per member (ADR-0001). load_ts and run_id: the run that last wrote the row';
 
 -- ---------------------------------------------------------------------------------------------
+-- Redemptions: one current row per transaction. At scale, cluster it by txn_date
+-- ---------------------------------------------------------------------------------------------
+
+CREATE OR ALTER TABLE core.redemption (
+    txn_id VARCHAR NOT NULL,
+    member_id VARCHAR NOT NULL,
+    feed_date DATE NOT NULL,
+    txn_date DATE NOT NULL,
+    partner VARCHAR,
+    miles_redeemed BIGINT NOT NULL,
+    status VARCHAR,
+    source_id VARCHAR(20) NOT NULL,
+    source_file VARCHAR NOT NULL,
+    file_row_number BIGINT NOT NULL,
+    array_index BIGINT NOT NULL,
+    extracted_at TIMESTAMP_NTZ NOT NULL,
+    record_hash VARCHAR(64) NOT NULL,
+    load_ts TIMESTAMP_NTZ NOT NULL,
+    run_id VARCHAR(20) NOT NULL,
+    CONSTRAINT pk_redemption PRIMARY KEY (txn_id)
+)
+COMMENT = 'The latest version of each transaction, by feed date. The brief gives its text no lengths';
+
+-- ---------------------------------------------------------------------------------------------
 -- DQ: every rule's results (docs/dq_rules.md). Raw values can be personal data, so access to this
 -- schema is restricted (docs/design.md section 21)
 -- ---------------------------------------------------------------------------------------------

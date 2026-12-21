@@ -3,8 +3,8 @@
 -- Engines:     Snowflake, DuckDB
 -- Runs in:     transaction 2, after the run's tables are written
 -- Inputs:      control.run_context, control.run_file, staging.member_candidate, staging.member,
---              dq.quarantine, core.member_current, ref.country, and typing's DQ-06 rows in
---              dq.dq_result
+--              staging.redemption_candidate, dq.quarantine, core.member_current,
+--              core.redemption, ref.country, and typing's DQ-06 rows in dq.dq_result
 -- Outputs:     dq.dq_result
 --
 -- A result here has action reject: the orchestrator rolls transaction 2 back, so the run
@@ -70,6 +70,66 @@ SELECT
 FROM counted
 WHERE data_records <> candidates
     OR candidates <> staged + quarantined;
+
+-- DQ-22: per redemption file, every document was typed, and every accepted redemption is kept, as
+-- itself or as a later version.
+INSERT INTO dq.dq_result (
+    run_id, feed, rule_id, reason_code, action, source_id, source_file, field, raw_value
+)
+WITH counted AS (
+    SELECT
+        ctx.run_id,
+        ctx.feed,
+        f.source_id,
+        f.path,
+        CASE WHEN f.status = 'LOADED' THEN f.data_records ELSE 0 END AS data_records,
+        COALESCE(c.documents, 0) AS documents,
+        COALESCE(c.accepted, 0) AS accepted,
+        COALESCE(c.kept, 0) AS kept
+    FROM control.run_context AS ctx
+    INNER JOIN control.run_file AS f ON f.run_id = ctx.run_id
+    LEFT JOIN (
+        SELECT
+            r.source_file,
+            COUNT(DISTINCT r.file_row_number) AS documents,
+            COUNT(CASE WHEN r.array_index IS NOT NULL AND q.source_file IS NULL THEN 1 END)
+                AS accepted,
+            COUNT(CASE WHEN q.source_file IS NULL THEN k.txn_id END) AS kept
+        FROM staging.redemption_candidate AS r
+        LEFT JOIN (
+            SELECT DISTINCT source_file, file_row_number, array_index
+            FROM dq.quarantine
+            WHERE run_id = (SELECT run_id FROM control.run_context)
+        ) AS q
+            ON q.source_file = r.source_file
+                AND q.file_row_number = r.file_row_number
+                AND q.array_index IS NOT DISTINCT FROM r.array_index
+        LEFT JOIN core.redemption AS k ON k.txn_id = r.txn_id
+        WHERE r.run_id = (SELECT run_id FROM control.run_context)
+        GROUP BY r.source_file
+    ) AS c ON c.source_file = f.path
+    WHERE ctx.feed = 'redemptions'
+)
+
+SELECT
+    run_id,
+    feed,
+    'DQ-22',
+    'RECON_ROW_COUNT',
+    'reject',
+    source_id,
+    path,
+    'row_count',
+    CASE
+        WHEN data_records <> documents
+            THEN 'data records ' || CAST(data_records AS VARCHAR)
+                || ', documents typed ' || CAST(documents AS VARCHAR)
+        ELSE 'accepted redemptions ' || CAST(accepted AS VARCHAR)
+            || ', kept ' || CAST(kept AS VARCHAR)
+    END
+FROM counted
+WHERE data_records <> documents
+    OR accepted <> kept;
 
 -- DQ-22: every conformed member is in a country that has a table. sql/55 compares each table's
 -- count with core.member_current. This check covers what no table can: a country without one, for

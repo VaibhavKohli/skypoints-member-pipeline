@@ -503,14 +503,14 @@ Files: `src/skypoints/candidates.py`, `sql/02_tables.sql` (`landing.redemption_r
 ### C28 · MVP · `feat(redemptions): upsert by txn_id with the latest feed date winning (T-069 to T-072)`
 Files: `sql/60_redemption.sql`, `sql/02_tables.sql` (`core.redemption`),
 `tests/test_redemptions.py`.
-- [ ] **T-069** Given feed 1 (RX10092 `PENDING`, 2024-01-15) and feed 2 (RX10092 `COMPLETED`,
+- [x] **T-069** Given feed 1 (RX10092 `PENDING`, 2024-01-15) and feed 2 (RX10092 `COMPLETED`,
   2024-01-16), in either order, when run, then one RX10092 row: `COMPLETED`, feed date
   2024-01-16.
-- [ ] **T-070** Given one `txn_id` twice in a file, when run, then both copies get
+- [x] **T-070** Given one `txn_id` twice in a file, when run, then both copies get
   `DUPLICATE_TXN` (DQ-20), with action quarantine.
-- [ ] **T-071** Given status `CANCELLED`, when run, then the redemption is kept, with
+- [x] **T-071** Given status `CANCELLED`, when run, then the redemption is kept, with
   `VALUE_NOT_ALLOWED` (DQ-14).
-- [ ] **T-072** Given a redemption for member `999999`, when run, then it is kept, with
+- [x] **T-072** Given a redemption for member `999999`, when run, then it is kept, with
   `ORPHAN_REDEMPTION` (DQ-21). Once a member delivery adds `GLOBAL:999999`, the next
   redemption run counts no orphan.
 

@@ -8,8 +8,9 @@ from pathlib import Path
 
 import duckdb
 
-from skypoints.candidates import load_member_candidates
+from skypoints.candidates import load_member_candidates, load_redemption_candidates
 from skypoints.config import ROOT, load_sources
+from skypoints.control import Feed
 from skypoints.db import (
     SQL_DIR,
     LayerCounts,
@@ -39,8 +40,10 @@ from skypoints.runlog import (
 
 logger = logging.getLogger(__name__)
 
-# The shared SQL files, in run order. The country tables are refreshed between the two groups.
-CONFORM_SQL = ("30_member_dq.sql", "31_member_staging.sql", "40_member_current.sql")
+# The shared SQL files, in run order. sql/40 also runs on a redemption delivery, because it moves
+# the business date of the run's own feed. It then changes no member.
+MEMBER_SQL = ("30_member_dq.sql", "31_member_staging.sql", "40_member_current.sql")
+REDEMPTION_SQL = ("40_member_current.sql", "60_redemption.sql")
 CLOSING_SQL = ("80_reconciliation.sql", "81_dq_summary.sql")
 
 
@@ -73,9 +76,11 @@ def run_delivery(
     con.begin()
     try:
         _type_files(con, run, files, counts)
-        for name in CONFORM_SQL:
+        is_member_feed = run.delivery.feed is Feed.MEMBERS
+        for name in MEMBER_SQL if is_member_feed else REDEMPTION_SQL:
             run_sql_file(con, name, sql_dir, counts)
-        run_sql(con, render_country_refresh(sql_dir, seeds_dir), counts)
+        if is_member_feed:
+            run_sql(con, render_country_refresh(sql_dir, seeds_dir), counts)
         for name in CLOSING_SQL:
             run_sql_file(con, name, sql_dir, counts)
         status = RunStatus.SUCCEEDED
@@ -107,7 +112,10 @@ def _type_files(
     con: duckdb.DuckDBPyConnection, run: Run, files: Sequence[InboxFile], counts: LayerCounts
 ) -> None:
     """Record the file checks' results, and type the files that loaded."""
-    candidates = counts["staging.member_candidate"]
+    is_member_feed = run.delivery.feed is Feed.MEMBERS
+    load_candidates = load_member_candidates if is_member_feed else load_redemption_candidates
+    feed = "member" if is_member_feed else "redemption"
+    candidates = counts[f"staging.{feed}_candidate"]
     for file in files:
         log_findings(con, run, file.delivered, [LocatedFinding(f) for f in file.findings])
-        candidates.inserted += load_member_candidates(con, run, file)
+        candidates.inserted += load_candidates(con, run, file)
