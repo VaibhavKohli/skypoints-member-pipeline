@@ -1,0 +1,11 @@
+{
+  "delivery_id": "members-20220913",
+  "feed": "members",
+  "business_date": "2022-09-13",
+  "files": [
+    {"path": "data/samples/AUS.xlsx", "source": "AUS", "extracted_at": "2022-09-13T18:00:00Z", "rows": 3, "sha256": "ab328255d707244f2e92f2644f9aa8a06000671a61a6fa6035871661819233b7", "label": "sample, untouched"},
+    {"path": "data/samples/USA.csv", "source": "USA", "extracted_at": "2022-09-13T18:00:00Z", "rows": 3, "sha256": "f0f2817de311c0ce352182814938b20484713c7d5a4287b9a11b875db3300f05", "label": "sample, untouched"},
+    {"path": "data/samples/IND.csv", "source": "IND", "extracted_at": "2022-09-13T18:00:00Z", "rows": 3, "sha256": "3165fee441e37fd17a2fe6d60fb75e68ea53d1c9609f7d6aeaeb0e27c3e3da5c", "label": "sample, untouched"},
+    {"path": "data/demo/members_20220913/members_20220913_brief.txt", "source": "FLAT", "extracted_at": "2022-09-13T18:00:00Z", "rows": 5, "sha256": "b296032eeefa076f2bb667bc5b34e5d8cac500356d1b554fa7786e4c52906267", "label": "transcribed from the brief, p.1-2"}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "delivery_id": "redemptions-20240116",
+  "feed": "redemptions",
+  "business_date": "2024-01-16",
+  "files": [
+    {"path": "data/demo/redemptions_20240116/redemptions_20240116_synthetic.jsonl", "source": "REDEMPTIONS", "extracted_at": "2024-01-16T18:00:00Z", "rows": 1, "sha256": "e9b14eae19963befee1f3cdc16013c7fb6f1b9a494fe72f85433c5ec4950635c", "label": "synthetic"}
+  ]
+}

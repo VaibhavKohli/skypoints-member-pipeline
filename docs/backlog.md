@@ -190,7 +190,7 @@ Files: `data/demo/README.md` (provenance), plus four delivery folders, each with
 - `redemptions_20240116/`, with `redemptions_20240116_synthetic.jsonl`.
 
 Also `tests/test_demo_data.py`. The values are exactly those in `design.md` §15.
-- [ ] **T-024** Given `data/demo/`, when each `control.json` is read, then:
+- [x] **T-024** Given `data/demo/`, when each `control.json` is read, then:
   - every listed file exists, and its SHA-256 and data-record count match;
   - each entry has a source, a UTC `extracted_at` and a provenance label;
   - no delivery folder holds an unlisted file, apart from its own `control.json`.

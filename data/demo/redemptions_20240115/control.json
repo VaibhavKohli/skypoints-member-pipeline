@@ -1,0 +1,8 @@
+{
+  "delivery_id": "redemptions-20240115",
+  "feed": "redemptions",
+  "business_date": "2024-01-15",
+  "files": [
+    {"path": "data/demo/redemptions_20240115/redemptions_20240115_brief.jsonl", "source": "REDEMPTIONS", "extracted_at": "2024-01-15T18:00:00Z", "rows": 1, "sha256": "1e6840dd0008c91bae737d3da6715fa4a22abe2a39412e07f7ce94fb1d912285", "label": "transcribed from the brief, p.1-2"}
+  ]
+}

@@ -3,9 +3,8 @@
 import csv
 from pathlib import Path
 
-from skypoints.config import load_sources
+from skypoints.config import ROOT, load_sources
 
-ROOT = Path(__file__).parents[1]
 SOURCES = load_sources(ROOT / "config" / "sources.toml")
 CASES_DIR = Path(__file__).parent / "cases"
 

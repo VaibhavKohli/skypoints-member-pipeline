@@ -9,6 +9,9 @@ from typing import Any, TypeVar
 
 Choice = TypeVar("Choice", bound=StrEnum)
 
+# The repo root, which holds config/, sql/, seeds/ and, locally, the inbox (data/).
+ROOT = Path(__file__).resolve().parents[2]
+
 # The canonical fields that a source's columns may map to (docs/design.md §5, §12).
 MEMBER_FIELDS = frozenset(
     {
