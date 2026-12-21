@@ -277,7 +277,7 @@ the same lists.
 ### C15 · MVP · `feat(staging): type member records into candidates (T-035, T-036)`
 Files: `src/skypoints/candidates.py`, `sql/02_tables.sql` (`staging.member_candidate`,
 `dq.dq_result`), `tests/test_candidates.py`.
-- [ ] **T-035** Given delivery 1, when typed, then 14 candidates (AUS 3, USA 3, IND 3, FLAT 5),
+- [x] **T-035** Given delivery 1, when typed, then 14 candidates (AUS 3, USA 3, IND 3, FLAT 5),
   with:
   - `member_key` from `AUS:1` to `GLOBAL:2256`;
   - typed dates, with raw values kept;
@@ -287,7 +287,7 @@ Files: `src/skypoints/candidates.py`, `sql/02_tables.sql` (`staging.member_candi
 
   The key builder also protects ADR-0001's key: it rejects a scope or a source ID that contains
   `:`, and a `GLOBAL` key from a source-scoped file. Both get their tests here.
-- [ ] **T-036** Given delivery 1, when typed, then `dq.dq_result` holds the parse results:
+- [x] **T-036** Given delivery 1, when typed, then `dq.dq_result` holds the parse results:
   - DQ-06 × 1 (AUS row 2, DOB `NULL`);
   - DQ-10 × 4 (USA lines 2 and 3);
   - DQ-09 × 1 (AUS row 3, enrolment `2021-13-13`).

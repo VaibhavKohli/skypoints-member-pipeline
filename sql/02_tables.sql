@@ -83,3 +83,71 @@ CREATE OR ALTER TABLE landing.member_record (
     CONSTRAINT pk_member_record PRIMARY KEY (source_file, file_sha256, file_row_number)
 )
 COMMENT = 'Raw member records: a line, or an xlsx row as a JSON array of its cell texts';
+
+-- ---------------------------------------------------------------------------------------------
+-- Candidates: a run's data records, typed next to their raw text (docs/design.md section 7).
+-- The typed text has no length here, so that DQ-15 can find a value that is too long
+-- ---------------------------------------------------------------------------------------------
+
+CREATE OR ALTER TABLE staging.member_candidate (
+    run_id VARCHAR(20) NOT NULL,
+    delivery_id VARCHAR(255) NOT NULL,
+    source_id VARCHAR(20) NOT NULL,
+    source_file VARCHAR NOT NULL,
+    file_sha256 VARCHAR(64) NOT NULL,
+    file_row_number BIGINT NOT NULL,
+    raw_record VARCHAR NOT NULL,
+    extracted_at TIMESTAMP_NTZ NOT NULL,
+    business_date DATE NOT NULL,
+    load_ts TIMESTAMP_NTZ NOT NULL,
+    record_hash VARCHAR(64) NOT NULL,
+    key_scope VARCHAR(20) NOT NULL,
+    member_key VARCHAR,
+    member_id_raw VARCHAR,
+    member_id VARCHAR,
+    member_name_raw VARCHAR,
+    member_name VARCHAR,
+    enrollment_date_raw VARCHAR,
+    enrollment_date DATE,
+    last_flight_date_raw VARCHAR,
+    last_flight_date DATE,
+    tier_code_raw VARCHAR,
+    tier_code VARCHAR,
+    agent_name_raw VARCHAR,
+    agent_name VARCHAR,
+    state_raw VARCHAR,
+    state VARCHAR,
+    country_raw VARCHAR,
+    country VARCHAR,
+    post_code_raw VARCHAR,
+    post_code VARCHAR,
+    dob_raw VARCHAR,
+    dob DATE,
+    active_member_raw VARCHAR,
+    active_member VARCHAR,
+    member_type_raw VARCHAR,
+    member_type VARCHAR,
+    CONSTRAINT pk_member_candidate PRIMARY KEY (run_id, source_file, file_row_number)
+)
+COMMENT = 'One row per data record per run. For a per-country file, country_raw is from its config';
+
+-- ---------------------------------------------------------------------------------------------
+-- DQ: every rule's results (docs/dq_rules.md). Raw values can be personal data, so access to this
+-- schema is restricted (docs/design.md section 21)
+-- ---------------------------------------------------------------------------------------------
+
+CREATE OR ALTER TABLE dq.dq_result (
+    run_id VARCHAR(20) NOT NULL,
+    feed VARCHAR(20) NOT NULL,
+    rule_id VARCHAR(5) NOT NULL,
+    reason_code VARCHAR(50) NOT NULL,
+    action VARCHAR(11) NOT NULL,
+    source_id VARCHAR(20),
+    source_file VARCHAR,
+    file_row_number BIGINT,
+    array_index BIGINT,
+    record_key VARCHAR,
+    field VARCHAR,
+    raw_value VARCHAR
+)
+COMMENT = 'One row per rule result. file_row_number is NULL for a result about a whole file or run';

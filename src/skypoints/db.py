@@ -16,7 +16,7 @@ DDL_TRANSLATIONS = (
     (r"\bTIMESTAMP_NTZ\b", "TIMESTAMP"),
     (r"\bVARIANT\b", "JSON"),
     (r",\s*CONSTRAINT \w+ PRIMARY KEY \([^)]*\)", ""),
-    (r"\)\s*COMMENT = '[^']*';", ");"),
+    (r"\)\s*COMMENT = '(?:[^']|'')*';", ");"),
 )
 
 

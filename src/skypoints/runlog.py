@@ -1,5 +1,6 @@
-"""The run log: one row per run, and one per file per run (docs/design.md §13)."""
+"""The run log: what each run did, per run, per file and per rule result (docs/design.md §13)."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
@@ -7,6 +8,7 @@ from enum import StrEnum
 import duckdb
 
 from skypoints.control import DeliveredFile, Delivery
+from skypoints.rules import Finding
 
 
 class RunStatus(StrEnum):
@@ -76,6 +78,49 @@ def find_loaded_sha256(con: duckdb.DuckDBPyConnection, path: str) -> str | None:
         [path, FileStatus.LOADED, RunStatus.SUCCEEDED],
     ).fetchone()
     return None if row is None else str(row[0])
+
+
+@dataclass(frozen=True)
+class LocatedFinding:
+    """A finding, and the record it is about. A finding about a whole file has no row number."""
+
+    finding: Finding
+    file_row_number: int | None = None
+    array_index: int | None = None
+    record_key: str | None = None
+
+
+def log_findings(
+    con: duckdb.DuckDBPyConnection,
+    run: Run,
+    file: DeliveredFile,
+    findings: Sequence[LocatedFinding],
+) -> None:
+    """Record rule results about one file in dq.dq_result."""
+    if not findings:  # executemany refuses an empty list
+        return
+    con.executemany(
+        "INSERT INTO dq.dq_result (run_id, feed, rule_id, reason_code, action, source_id,"
+        " source_file, file_row_number, array_index, record_key, field, raw_value)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [
+            [
+                run.run_id,
+                run.delivery.feed,
+                located.finding.reason.rule_id,
+                located.finding.reason.code,
+                located.finding.reason.action,
+                file.source_id,
+                file.path,
+                located.file_row_number,
+                located.array_index,
+                located.record_key,
+                located.finding.field,
+                located.finding.raw_value,
+            ]
+            for located in findings
+        ],
+    )
 
 
 def log_file(

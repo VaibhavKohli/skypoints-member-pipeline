@@ -38,6 +38,9 @@ MANDATORY_REDEMPTION_FIELDS = REDEMPTION_FIELDS - {"partner", "status"}
 DATE_FIELDS = frozenset({"enrollment_date", "last_flight_date", "dob", "feed_date", "txn_date"})
 
 
+GLOBAL_SCOPE = "GLOBAL"
+
+
 class ConfigError(Exception):
     """A source config that can't be used."""
 
@@ -81,6 +84,20 @@ class SourceConfig:
     key_scope: KeyScope
     country: str | None  # None when the records carry their own country, or have none
     columns: Mapping[str, ColumnConfig]  # by the source's own column name
+
+    @property
+    def member_scope(self) -> str:
+        """The scope part of this source's member keys: GLOBAL, or its own ID (ADR-0001).
+
+        Raises ConfigError for a source ID that would make its keys ambiguous.
+        """
+        if self.key_scope is KeyScope.GLOBAL:
+            return GLOBAL_SCOPE
+        if self.source_id == GLOBAL_SCOPE:
+            raise ConfigError(f"{self.source_id}: its keys would pass for global ones")
+        if ":" in self.source_id:
+            raise ConfigError(f"{self.source_id}: ':' separates the parts of a member key")
+        return self.source_id
 
     def column_for(self, field: str) -> str:
         """Return the source's own name for a canonical field that it maps."""
@@ -143,13 +160,15 @@ def _build_source(source_id: str, source: dict[str, Any]) -> SourceConfig:
     if not is_json and country is None and "country" not in mapped_from:
         raise ConfigError(f"{source_id}: no country, and no column maps to it")
 
-    return SourceConfig(
+    source_config = SourceConfig(
         source_id=source_id,
         format=file_format,
         key_scope=key_scope,
         country=country,
         columns=columns,
     )
+    _ = source_config.member_scope  # raises here, not halfway through a run
+    return source_config
 
 
 def _build_column(label: str, column: object, known_fields: frozenset[str]) -> ColumnConfig:

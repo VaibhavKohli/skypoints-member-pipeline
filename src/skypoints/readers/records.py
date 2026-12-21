@@ -1,5 +1,6 @@
 """What every reader returns."""
 
+import hashlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
@@ -16,6 +17,11 @@ class RawRecord:
 
     file_row_number: int  # the line, sheet row or array position in the file, counted from 1
     raw_record: str
+
+    @property
+    def record_hash(self) -> str:
+        """The SHA-256 of the raw record in UTF-8: the record_hash audit column."""
+        return hashlib.sha256(self.raw_record.encode()).hexdigest()
 
 
 @dataclass(frozen=True)

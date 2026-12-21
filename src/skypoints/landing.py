@@ -152,7 +152,7 @@ def _land_records(con: duckdb.DuckDBPyConnection, run: Run, file: InboxFile) -> 
             file.delivered.extracted_at,
             run.delivery.business_date,
             run.run_ts,
-            hashlib.sha256(record.raw_record.encode()).hexdigest(),
+            record.record_hash,
         ]
         for record in file.raw.records
         if record.file_row_number not in landed
