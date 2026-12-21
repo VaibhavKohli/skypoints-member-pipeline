@@ -1,9 +1,14 @@
-"""The command line interface, run as a user runs it: in a separate process."""
+"""The command line interface."""
 
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
+
+import pytest
+
+from skypoints.cli import main
+from support import DEMO_DELIVERIES, write_delivery
 
 PYPROJECT = Path(__file__).parents[1] / "pyproject.toml"
 
@@ -25,3 +30,95 @@ def test_t001_given_installed_package_when_version_requested_then_prints_it_and_
     assert (result.returncode, result.stdout.strip()) == (0, f"skypoints {expected_version}"), (
         result.stderr
     )
+
+
+def test_t080_given_a_used_database_when_the_demo_runs_then_it_starts_afresh_and_shows_each_step(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    database = tmp_path / "out" / "demo.duckdb"
+    assert main(["run", str(DEMO_DELIVERIES[1]), "--database", str(database)]) == 0
+    capsys.readouterr()
+
+    exit_code = main(["demo", "--database", str(database)])
+
+    output = capsys.readouterr().out
+    assert exit_code == 0
+    steps = [line for line in output.splitlines() if line.startswith("=== ")]
+    assert [step.split(":")[0] for step in steps] == [
+        "=== 1. members-20220913",
+        "=== 2. members-20220914",
+        "=== 3. redemptions-20240115",
+        "=== 4. redemptions-20240116",
+        "=== 5. members-20220913 again",
+    ]
+    for run_id in ("R0001", "R0002", "R0003", "R0004", "R0005"):
+        assert f"Run {run_id}: SUCCEEDED" in output
+    for expected in (
+        "core.table_philippines",
+        "core.v_redemption_member",
+        "2021-13-13",  # the quarantined record
+        "4 files skipped, already loaded",
+        "Nothing was written.",
+    ):
+        assert expected in output
+    # Elena's row, before and after she moves.
+    lines = [" ".join(line.split()) for line in output.splitlines()]
+    elena = [line for line in lines if line.startswith("GLOBAL:223457 Elena")]
+    assert elena[0].startswith("GLOBAL:223457 Elena GLD CA USA")
+    assert elena[1].startswith("GLOBAL:223457 Elena PLT MH IND")
+    assert output.isascii()
+
+
+def test_t080_given_a_loaded_delivery_when_a_table_is_shown_then_its_rows_are_printed(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    database = str(tmp_path / "db.duckdb")
+    main(["run", str(DEMO_DELIVERIES[0]), "--database", database])
+    capsys.readouterr()
+
+    assert main(["show", "core.table_canada", "--database", database]) == 0
+
+    output = capsys.readouterr().out
+    assert "GLOBAL:22345  Nora" in output
+    assert "1 row" in output
+
+
+@pytest.mark.parametrize("name", ["core.no_such_table", "core.table_india; DROP TABLE x", "x"])
+def test_t080_given_no_such_table_when_shown_then_an_error_and_exit_1(
+    name: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    database = str(tmp_path / "db.duckdb")
+    main(["run", str(DEMO_DELIVERIES[0]), "--database", database])
+
+    assert main(["show", name, "--database", database]) == 1
+
+    assert f"No table or view named {name}" in capsys.readouterr().err
+
+
+def test_t080_given_a_delivery_that_cannot_run_when_run_then_the_reason_is_printed_and_exit_1(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    control = write_delivery(tmp_path, "d1", {"USA.csv": ("USA", "")}, feed="redemptions")
+
+    exit_code = main(["run", str(control), "--database", str(tmp_path / "db.duckdb")])
+
+    assert exit_code == 1
+    assert "USA.csv" in capsys.readouterr().err
+
+
+def test_t080_given_a_database_when_reset_then_its_file_is_removed(tmp_path: Path) -> None:
+    database = tmp_path / "db.duckdb"
+    main(["run", str(DEMO_DELIVERIES[0]), "--database", str(database)])
+
+    assert main(["reset", "--database", str(database)]) == 0
+
+    assert not database.exists()
+    assert main(["reset", "--database", str(database)]) == 0
+
+
+def test_t080_given_no_command_when_run_then_the_help_is_printed(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert main([]) == 0
+
+    assert "demo" in capsys.readouterr().out

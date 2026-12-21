@@ -26,3 +26,4 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python tasks.py setup
       - run: python tasks.py check
+      - run: python tasks.py demo

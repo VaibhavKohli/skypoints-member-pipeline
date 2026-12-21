@@ -76,8 +76,7 @@ Each deliverable and each data issue mapped to its design, its planned files and
 config/sources.toml                 source configs (design §5)
 seeds/                              country.csv, country_alias.csv, allowed_value.csv
 src/skypoints/
-  cli.py, __main__.py               python -m skypoints: run, demo, show, reset,
-                                    render-snowflake, xlsx-export
+  cli.py, __main__.py               python -m skypoints: run, demo, show, reset, render-snowflake
   config.py                         source configs
   rules.py                          reason codes and actions of the rules Python applies
   control.py                        control files (T-083; DQ-25 would go here)

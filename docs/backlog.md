@@ -632,7 +632,7 @@ Files: `src/skypoints/render.py`, `sql/95_check_cases.sql`, `sql/96_check_golden
 ### C36 · MVP · `feat(cli): run, show and demo commands for the live demo (T-080)`
 Files: `src/skypoints/cli.py`, `tasks.py` and `Makefile` (`demo`), `.github/workflows/ci.yml` (demo
 smoke step), `tests/test_cli.py`.
-- [ ] **T-080** Given a fresh local database, when `python tasks.py demo` runs, then it:
+- [x] **T-080** Given a fresh local database, when `python tasks.py demo` runs, then it:
   - resets `out/skypoints.duckdb`;
   - runs the four deliveries and then delivery 1 again;
   - prints each run's summary, the country tables and the redemption join view, as `DEMO.md` shows;

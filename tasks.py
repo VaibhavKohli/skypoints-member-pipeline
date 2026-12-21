@@ -1,4 +1,4 @@
-"""Task runner: `python tasks.py setup|check|clean`, the same on Windows, Linux and macOS.
+"""Task runner: `python tasks.py setup|check|demo|clean`, the same on Windows, Linux and macOS.
 
 Standard library only. It calls the virtual environment's interpreter directly, so nothing needs
 activating (docs/design.md §19).
@@ -69,6 +69,14 @@ def check() -> int:
     return 1 if failed else 0
 
 
+def demo() -> int:
+    """Run the demo deliveries on a fresh local database and print the results (DEMO.md)."""
+    if not VENV_PYTHON.exists():
+        print("No .venv found. Run `python tasks.py setup` first.", file=sys.stderr)
+        return 1
+    return run_module(["skypoints", "demo"])
+
+
 def clean() -> int:
     """Remove out/ and the tool caches. .venv stays."""
     caches = [ROOT / name for name in ("out", ".pytest_cache", ".mypy_cache", ".ruff_cache")]
@@ -81,7 +89,12 @@ def clean() -> int:
     return 0
 
 
-TASKS: dict[str, Callable[[], int]] = {"setup": setup, "check": check, "clean": clean}
+TASKS: dict[str, Callable[[], int]] = {
+    "setup": setup,
+    "check": check,
+    "demo": demo,
+    "clean": clean,
+}
 
 
 def main() -> int:
