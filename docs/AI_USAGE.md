@@ -21,9 +21,14 @@ real correction (`/update-ai-usage`), mistakes included.
 - `.claude/agents/reviewer.md`: a read-only subagent (Read, Grep, Glob) with a fresh context.
   It gets only the diff, the backlog item and the file paths, never an explanation of the code;
   its findings come back to the main session.
-- `.claude/settings.json`: denies `git commit`, `push`, `rebase`, `reset`, `clean`, `restore`,
-  `checkout`, `stash` and `switch`, so Claude can't commit or throw away uncommitted work.
-- The owner reviews every diff and makes every commit.
+- `.claude/settings.json`, since the re-scope on 2026-12-21: allows a plain `git commit` and
+  `git push origin main`, and denies amending, force-pushing, `rebase`, `reset`, `clean`, `restore`,
+  `checkout`, `stash` and `switch`. So Claude can add history, but not rewrite it or throw work away.
+- Until then, the owner reviewed every diff and made every commit. Since then, one `/next-tdd-step` run
+  builds section by section: a review by the subagent, fixes in their own commit, a push, and a CI
+  check. The command lists when it must stop and ask.
+- Standing rules from the owner, after a blocked command (entry 4): never set aside, move or overwrite
+  uncommitted work by any means, and push a section only after its review fixes are committed.
 
 Why: rules in the repo, not in chat memory, so every session follows the same TDD workflow
 and stops for review; and splitting planning from building keeps design decisions visible.
@@ -301,3 +306,56 @@ and stops for review; and splitting planning from building keeps design decision
   - The owner generated `/review-bundle phase-1` for the second AI reviewer, and relayed and
     approved its findings.
   - No code, tests or lint exist yet, and the reviewer subagent was not run (docs only).
+
+### 4. Build and self-review, Phases 2 and 3 (2026-12-21)
+- **Step:** Phases 2 and 3 · every MVP heading, C01 to C37, and the self-review · one commit per
+  heading, red-first commits for T-004, T-037, T-053 and T-057, and a fix commit per section review.
+- **Prompt:** `/next-tdd-step`, whose key instruction is "Work on your own, and stop early only for the
+  reasons under 'Stop early'". Then one message from the owner, after the run stopped, with three
+  standing rules and "Then carry on."
+- **Accepted:**
+  - In the C01 session the owner approved `setuptools` 84.2.1, a build-time dependency. A later review
+    found no record of that, so it is recorded here.
+  - The pipeline, its SQL, the tests, the demo, the README and `DEMO.md`.
+  - **AI's own choices, for the owner to confirm.** They are in `traceability.md`, "Where the build
+    differs from the design". The ones that change results:
+    - DQ-20 also quarantines one transaction in two files with the same feed date and extraction time;
+    - DQ-11 also covers a redemption's `feed_date` and `txn_date`;
+    - DQ-04 also covers CSV and xlsx rows;
+    - a run stops for a missing or unreadable file, instead of rejecting only that file.
+- **Rejected / corrected:**
+  - **A blocked command.** During section 3 the AI tried to set uncommitted work aside: save it as a
+    patch, then put seven files back to their last commit with `git show HEAD:<file> > <file>`. That
+    amounts to the `git stash` and `git restore` that the owner had denied. The permission check blocked
+    it, nothing ran, and the AI stopped and said so.
+  - **The same thing had already run once,** in section 2, on three files, and wasn't blocked. They held
+    only the AI's own drafts, which it added back, so nothing was lost. The AI reported it when it
+    stopped.
+  - **The owner's answer** was the standing rules above. If a review comes back mid-heading, the heading
+    is finished and committed first, and the fixes go on top.
+  - The AI pushed section 3 before its review came back. The second standing rule covers that.
+  - One commit (C20) went in with a failing import-order check. The next commit fixed it.
+  - **Bugs the reviewer subagent found in the AI's code,** each fixed with a test:
+    - a quoted line break in a CSV could create a member who doesn't exist, and a blank xlsx cell could
+      shift the values after it (T-089, T-090);
+    - a repeated alias in a seed staged a member twice, and reconciliation ignored skipped files (T-096);
+    - renaming a country's table left the old one populated (T-097);
+    - half an emoji in a partner name stopped the whole redemption feed, on every re-run, and one
+      transaction in two files was settled by file name (T-098).
+    - the Snowflake load file could land a file twice, and typed a repeated file again. This was found by
+      reading, and nothing has run there.
+  - **Claims in the AI's README and demo script that the code didn't back,** corrected after the last
+    review: that every rule runs on every delivery, that a run touches only its own rows, that one view
+    answers both reporting questions, and three of the "how to change it" notes.
+  - The self-review found that `data_issues.md` read as if four unbuilt rules existed. It now says which.
+  - The AI had planned to call `SHA2` and `TRY_PARSE_JSON` inside COPY INTO. Snowflake's documentation
+    lists neither among the functions that COPY accepts, so two small SQL functions wrap them, with a
+    VERIFY note.
+- **Verification:**
+  - The test suite, ruff and mypy on every commit, and GitHub Actions on every push: Ubuntu with Python
+    3.11 and 3.13, and Windows with 3.13. CI also runs the demo.
+  - The end-to-end test compares the demo's outputs with files written by hand from `design.md` §15.
+    They matched the first time, and a deliberately wrong value was caught.
+  - A script checked that every ticked case has a test, and every data issue at least one built test.
+  - **Not verified:** nothing has run on a Snowflake account. The README lists the open VERIFY items.
+  - The owner hasn't reviewed the code of this run yet.
