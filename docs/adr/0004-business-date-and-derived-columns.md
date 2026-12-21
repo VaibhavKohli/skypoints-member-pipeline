@@ -2,10 +2,17 @@
 
 - **Status:** Accepted, 2026-12-20.
 - **Built in this submission:** without the control-file checks (DQ-25 and DQ-26, backlog
-  C11) and the date freeze on a rejected file (C38), which are designed, not built. Instead, a time
-  with no offset, or a loaded path with different content, stops the run. The business date moves
-  even if a file is rejected, and a SHA-256 or row count that differs from the control file isn't
-  noticed.
+  C11) and the date freeze on a rejected file (C38), which are designed, not built. Instead, these
+  guards stop the run before anything lands, with an error that names the file:
+  - an extraction time with no offset;
+  - a loaded path that arrives with different content;
+  - a listed file that is missing, or can't be read as its format;
+  - a path listed twice, or one that isn't plain and relative to the inbox;
+  - a source that belongs to the other feed;
+  - a control file that can't be read, or has a value of the wrong kind.
+
+  The business date moves even if a file is rejected, and a SHA-256 or row count that differs from the
+  control file isn't noticed.
 - **Deliverables:** D2, D3, D7. **Rules:** DQ-11, DQ-22, DQ-23, DQ-25, DQ-26.
 - **Tests:** T-024 to T-027, T-030 to T-032, T-039, T-057 to T-062, T-064 to T-066.
 

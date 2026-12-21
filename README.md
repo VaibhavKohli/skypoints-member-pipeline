@@ -208,6 +208,9 @@ These were cut to deliver D1 to D7 end to end first. Each has a design and test 
 | Tasks and pipes, the trial runbook, and the xlsx export (C34) | `design.md` §16, §22 | A person runs the SQL files in order |
 | Generated parity checks between the engines (C35) | ADR-0003 | The case tables and golden files run on DuckDB only |
 
+Where the build differs from the approved design, and why, is in
+[`docs/traceability.md`](docs/traceability.md#where-the-build-differs-from-the-design).
+
 ## Open VERIFY items
 
 DuckDB can't prove these. Each has a check to run on a Snowflake account, in

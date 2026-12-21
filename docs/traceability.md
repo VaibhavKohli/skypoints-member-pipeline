@@ -1,30 +1,31 @@
 # Traceability
 
-Each deliverable and each data issue mapped to its design, its planned files and its tests.
+Each deliverable and each data issue mapped to its design, its files and its tests, and where the build
+differs from the design.
 - The `T-nnn` cases are in `backlog.md`, and each DQ rule's tests are in `dq_rules.md`.
 - `V-nn` items are Snowflake or DuckDB behaviour to confirm (`design.md` §24).
 - `/next-tdd-step` updates this file when a step changes the files.
 - **Designed, not built:** the cases of the backlog's EXTRA headings: T-025 to T-027, T-031, T-033,
   T-034, T-055, T-056, T-058, T-074, T-075 and T-077 to T-079. Their rows below show where each would
-  fit.
+  fit. A file marked *(designed)* isn't built either.
 
 ## Deliverables
 
-| D | Deliverable | Design | ADR | Planned files | Tests |
+| D | Deliverable | Design | ADR | Files | Tests |
 |---|---|---|---|---|---|
 | D1 | DDL for the landing, staging and country tables (Snowflake) | §6, §11, §14 | 0003 | `sql/01_setup.sql`, `sql/02_tables.sql`, `sql/50_country_table_ddl.template.sql`, `sql/51_country_tables_ddl.sql` | T-028, T-062, T-063, T-077, T-079; V-06, V-10 |
-| D2 | Staging with Age and Stale_Member | §7, §8, §10 | 0004 | `src/skypoints/parse.py`, `src/skypoints/candidates.py`, `sql/15_parse_functions.sql`, `sql/20_type_member_candidates.sql`, `sql/31_member_staging.sql`, `sql/40_member_current.sql` | T-004 to T-009, T-035 to T-039, T-057 |
-| D3 | Country tables, latest record wins | §9, §10, §11 | 0001, 0004 | `sql/40_member_current.sql`, `sql/55_country_table_refresh.template.sql`, `sql/56_country_tables_refresh.sql`, `seeds/country.csv`, `seeds/country_alias.csv` | T-053 to T-062, T-064, T-065 |
-| D4 | The JSON flattened, and joined to members | §12 | 0001 | `src/skypoints/readers/json_reader.py`, `src/skypoints/candidates.py`, `sql/21_type_redemption_candidates.sql`, `sql/60_redemption.sql`, `sql/70_analytics_views.sql` | T-022, T-023, T-067 to T-073 |
-| D5 | Validations | §13; `dq_rules.md` | 0002 | `src/skypoints/control.py`, `src/skypoints/header.py`, `src/skypoints/parse.py`, `sql/30_member_dq.sql`, `sql/31_member_staging.sql`, `sql/80_reconciliation.sql`, `sql/81_dq_summary.sql` | every rule's tests in `dq_rules.md`; T-050, T-076 |
-| D6 | Live demo, locally, with no credentials | §15, §18, §19 | 0003 | `tasks.py`, `Makefile`, `src/skypoints/cli.py`, `data/demo/`, `DEMO.md`, `README.md` | T-001, T-024, T-076, T-080, T-081, T-085 |
-| D7 | Billions of records a day | §16, §17, §20 to §23 | 0003, 0004 | `sql/10_stages_and_formats.sql`, `sql/11_copy_into_landing.sql`, `sql/90_tasks.sql`, `sql/99_trial_runbook.sql` | V-02, V-03, V-07 to V-17 |
+| D2 | Staging with Age and Stale_Member | §7, §8, §10 | 0004 | `src/skypoints/parse.py`, `src/skypoints/candidates.py`, `sql/31_member_staging.sql`, `sql/40_member_current.sql`; `sql/15_parse_functions.sql`, `sql/20_type_member_candidates.sql` *(designed)* | T-004 to T-009, T-035 to T-039, T-057, T-095 |
+| D3 | Country tables, latest record wins | §9, §10, §11 | 0001, 0004 | `sql/40_member_current.sql`, `sql/55_country_table_refresh.template.sql`, `sql/56_country_tables_refresh.sql`, `seeds/country.csv`, `seeds/country_alias.csv` | T-053 to T-062, T-064, T-065, T-097 |
+| D4 | The JSON flattened, and joined to members | §12 | 0001 | `src/skypoints/readers/json_reader.py`, `src/skypoints/candidates.py`, `sql/21_type_redemption_candidates.sql`, `sql/60_redemption.sql`, `sql/70_analytics_views.sql` | T-022, T-023, T-067 to T-073, T-098, T-099 |
+| D5 | Validations | §13; `dq_rules.md` | 0002 | `src/skypoints/control.py`, `src/skypoints/header.py`, `src/skypoints/parse.py`, `sql/30_member_dq.sql`, `sql/31_member_staging.sql`, `sql/80_reconciliation.sql`, `sql/81_dq_summary.sql` | every rule's tests in `dq_rules.md`; T-050, T-076, T-096 |
+| D6 | Live demo, locally, with no credentials | §15, §18, §19 | 0003 | `tasks.py`, `Makefile`, `src/skypoints/cli.py`, `data/demo/`, `DEMO.md`, `README.md` | T-001, T-024, T-076, T-080, T-081, T-085, T-099 |
+| D7 | Billions of records a day | §16, §17, §20 to §23 | 0003, 0004 | `sql/10_stages_and_formats.sql`, `sql/11_copy_into_landing.sql`; `sql/90_tasks.sql`, `sql/99_trial_runbook.sql` *(designed)* | V-02, V-03, V-07 to V-17 |
 
 ## Beyond the brief
 
-| What | Why | Design | Planned files | Tests |
+| What | Why | Design | Files | Tests |
 |---|---|---|---|---|
-| Analytics views: miles by country, tier and month; stale members by country | the kickoff's reporting ask (the job description's analytics share) | §12, §15 | `sql/70_analytics_views.sql` | T-074 to T-076 |
+| Analytics views: miles by country, tier and month; stale members by country | the kickoff's reporting ask (the job description's analytics share) | §12, §15 | in `sql/70_analytics_views.sql` *(designed)* | T-074, T-075 |
 
 ## Non-negotiables (`AGENTS.md`)
 
@@ -70,7 +71,26 @@ Each deliverable and each data issue mapped to its design, its planned files and
 | DI-26 | `M/D/YYYY`, strict, per source | DQ-09 | T-005 |
 | DI-27 | `member_type` mapped; allowed values checked | DQ-14 | T-035, T-046 |
 
-## Planned files
+## Where the build differs from the design
+
+`design.md` is the approved design, so these differences are listed here rather than edited into it.
+
+| `design.md` | What was built | Why |
+|---|---|---|
+| §4: a missing file is rejected, and the others load | The run stops before anything lands. So do an unreadable file, a path listed twice, and a source of the other feed. | The checks that reject one file (DQ-25) aren't built, and stopping is safe (T-084, T-093) |
+| §4: `run_context` is written in the prepare step | It is written in transaction 1, with the run log | It belongs with the run it describes |
+| §4: a rejected run rolls transaction 2 back | It does, but the run's DQ results and summary are written again | A rejected run has to say why (T-051) |
+| §5, §7: DQ-04 checks the flat file | It also checks CSV and xlsx rows, and a quoted line break | Read anyway, such a line could pass for a member (T-086, T-087, T-089) |
+| §10: a row uses the later of the feed's date and its record's own | It uses the feed's date | They differ only with the date freeze (C38), which isn't built |
+| §11: adding a country is a seed row | Also, a run stops if a country table that the seeds no longer list still holds members | They would stay there, wherever they move (T-097) |
+| §12: DQ-20 checks one file | It also checks two files of a delivery with the same feed date and extraction time | The file name would have decided, uncounted (T-098) |
+| §12: DQ-11 is for members | It also covers a redemption's `feed_date` and `txn_date` | A feed dated in the future would beat every later correction (T-098) |
+| §13: the columns of `dq_result` and `quarantine` | Both have `array_index`, and `quarantine` has no `staged_run_id` | One tells a document's redemptions apart. Only DQ-24, which isn't built, would fill the other. |
+| §13: DQ-22 | It also covers redemption files. The country-table count is in `sql/55`. | A static file can't name the tables that `ref.country` lists |
+| §18: `sql/10` holds formats and stages | It also creates two SQL functions, for `record_hash` and `raw_json` | COPY's list of functions has neither `SHA2` nor `TRY_PARSE_JSON` (V-14) |
+| §24, V-11: a correlated `DELETE` and an `UPDATE` | The refresh uses `NOT IN`, and the recompute is a MERGE | Both are simpler to run on two engines |
+
+## Files
 
 ```text
 config/sources.toml                 source configs (design §5)
@@ -90,8 +110,7 @@ src/skypoints/
   pipeline.py                       one delivery, end to end (design §4)
   runlog.py                         run log, file registry (T-084; DQ-26 would go here)
   render.py                         seeds, templates and generated Snowflake files
-  sql_lint.py                       shared-SQL, transaction and file-header lint
-sql/                                01 to 99 (design §18)
+sql/                                01 to 81 (design §18, without 15, 20 and 90 to 99)
 tests/                              test_*.py, support.py, cases/*.csv, golden/
 data/demo/                          README.md and four delivery folders (design §15)
 tasks.py, Makefile, pyproject.toml, .github/workflows/ci.yml

@@ -4,7 +4,8 @@ Phase 1. This document shows how the pipeline meets D1 to D7 (`requirements.md` 
 - Decisions with lasting consequences are ADRs (`docs/adr/`).
 - The validation rules are in `dq_rules.md`, and the build order is in `backlog.md`.
 - `traceability.md` links each deliverable and data issue to its design, files and tests.
-- The README lists what is designed here but not built.
+- The README lists what is designed here but not built ("Designed, not built"), and
+  `traceability.md` lists where the build differs.
 
 **Labels:**
 - **Decision:** made in Phase 1, and approved by the owner on 2026-12-20.
