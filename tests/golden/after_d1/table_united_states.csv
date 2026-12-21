@@ -1,0 +1,5 @@
+member_key,member_name,tier_code,enrollment_date,last_flight_date,dob,agent_name,state,country_code,active_member,member_type,age,stale_member,as_of_date,source_file,file_row_number
+GLOBAL:223457,Elena,GLD,2010-10-12,2012-10-13,1985-03-05,Sam,CA,USA,A,,37,true,2022-09-13,data/demo/members_20220913/members_20220913_brief.txt,2
+USA:1,Sam,PLT,2022-06-15,2022-08-20,,,,USA,,,,false,2022-09-13,data/samples/USA.csv,2
+USA:2,John,SLV,2022-01-05,2022-01-15,,,,USA,,,,true,2022-09-13,data/samples/USA.csv,3
+USA:3,Mike,GLD,2021-12-28,2021-12-30,,,,USA,,,,true,2022-09-13,data/samples/USA.csv,4

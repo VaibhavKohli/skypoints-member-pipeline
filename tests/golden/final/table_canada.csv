@@ -1,0 +1,2 @@
+member_key,member_name,tier_code,enrollment_date,last_flight_date,dob,agent_name,state,country_code,active_member,member_type,age,stale_member,as_of_date,source_file,file_row_number
+GLOBAL:22345,Nora,PLT,2010-10-12,2012-10-13,1985-03-05,Sam,ONT,CAN,A,,37,true,2022-09-14,data/demo/members_20220913/members_20220913_brief.txt,5
