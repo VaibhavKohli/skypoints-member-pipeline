@@ -79,6 +79,7 @@ src/skypoints/
   cli.py, __main__.py               python -m skypoints: run, demo, show, reset,
                                     render-snowflake, xlsx-export
   config.py                         source configs
+  rules.py                          reason codes and actions of the rules Python applies
   control.py                        control files (DQ-25)
   header.py                         header checks (DQ-01 to DQ-03)
   readers/                          csv_reader.py, xlsx_reader.py, flat_reader.py, json_reader.py
@@ -91,7 +92,7 @@ src/skypoints/
   render.py                         templates and generated Snowflake files
   sql_lint.py                       shared-SQL, transaction and file-header lint
 sql/                                01 to 99 (design §18)
-tests/                              test_*.py, cases/*.csv, golden/
+tests/                              test_*.py, support.py, cases/*.csv, golden/
 data/demo/                          README.md and four delivery folders (design §15)
 tasks.py, Makefile, pyproject.toml, .github/workflows/ci.yml
 README.md, DEMO.md

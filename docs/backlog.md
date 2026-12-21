@@ -82,17 +82,17 @@ Files: `config/sources.toml`, `src/skypoints/config.py`, `tests/test_config.py`.
 Red commit first: `test(parse): the strptime trap, failing (T-004, red)`.
 
 Files: `src/skypoints/parse.py`, `tests/test_parse_dates.py`, `tests/cases/date_parse.csv`.
-- [ ] **T-004** (red-first) Given USA's `1052022` and `1152022` in an `MMDDYYYY` field, when
+- [x] **T-004** (red-first) Given USA's `1052022` and `1152022` in an `MMDDYYYY` field, when
   parsed, then 2022-01-05 and 2022-01-15 with `DATE_ZERO_PADDED`, not the 2022-10-05 and
   2022-11-05 that `strptime` returns (DI-25).
-- [ ] **T-005** Given `tests/cases/date_parse.csv`, when each raw value is parsed with its
+- [x] **T-005** Given `tests/cases/date_parse.csv`, when each raw value is parsed with its
   format, then the date and the outcome match every case. The cases include `20121013`,
   `03051985` → 1985-03-05, `6/15/2022`, `3/5/2022` → 2022-03-05, `2021-13-13` (invalid), and
   NULL inputs (`NULL`, an empty value). This is a parametrised test; the Snowflake check runs
   the same file.
-- [ ] **T-006** Given `2010112` in a `YYYYMMDD` field, when parsed, then `INVALID_DATE`: a
+- [x] **T-006** Given `2010112` in a `YYYYMMDD` field, when parsed, then `INVALID_DATE`: a
   `YYYYMMDD` field is never padded (DQ-10).
-- [ ] **T-007** Given an `EXCEL_OR_YYYY-MM-DD` column, when the raw value is `44692`, then
+- [x] **T-007** Given an `EXCEL_OR_YYYY-MM-DD` column, when the raw value is `44692`, then
   2022-05-11. When it is `2021-13-13`, `1`, `60` or `44692.5`, then `INVALID_DATE`. Serials 1
   to 60 are rejected by decision, because no member date falls in early 1900 (DI-21, DI-22).
 
