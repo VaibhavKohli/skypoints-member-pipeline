@@ -317,8 +317,8 @@ and stops for review; and splitting planning from building keeps design decision
   - In the C01 session the owner approved `setuptools` 84.2.1, a build-time dependency. A later review
     found no record of that, so it is recorded here.
   - The pipeline, its SQL, the tests, the demo, the README and `DEMO.md`.
-  - **AI's own choices, for the owner to confirm.** They are in `traceability.md`, "Where the build
-    differs from the design". The ones that change results:
+  - **Four AI choices that change results, confirmed by the owner** after the run. Every difference
+    from the design is in `traceability.md`, "Where the build differs from the design". The four:
     - DQ-20 also quarantines one transaction in two files with the same feed date and extraction time;
     - DQ-11 also covers a redemption's `feed_date` and `txn_date`;
     - DQ-04 also covers CSV and xlsx rows;
@@ -360,4 +360,5 @@ and stops for review; and splitting planning from building keeps design decision
   - A clean clone from GitHub, on the owner's Windows PC with Python 3.13: `setup`, `check` (402 tests)
     and `demo` all passed at commit 883cc84.
   - **Not verified:** nothing has run on a Snowflake account. The README lists the open VERIFY items.
-  - The owner hasn't reviewed the code of this run yet.
+  - Before submitting, the owner read the run's final report, and the second AI reviewer reviewed the
+    whole repo on GitHub, at ff3d465, against the brief. It found nothing blocking.
