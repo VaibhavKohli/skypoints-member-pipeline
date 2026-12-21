@@ -1,4 +1,4 @@
-member_key,member_name,tier_code,enrollment_date,last_flight_date,dob,agent_name,state,country_code,active_member,member_type,age,stale_member,as_of_date,source_file,file_row_number
-AUS:1,Mike,PLT,2022-05-11,2022-08-01,,,,AUS,,,,false,2022-09-13,data/samples/AUS.xlsx,2
-AUS:3,Cristina,SLV,2022-03-12,2022-03-20,1998-03-12,,,AUS,,,24,true,2022-09-13,data/samples/AUS.xlsx,4
-GLOBAL:2256,Jacob,SLV,2010-10-12,2012-10-13,1985-03-05,Sam,VIC,AUS,A,,37,true,2022-09-13,data/demo/members_20220913/members_20220913_brief.txt,6
+member_key,key_scope,member_id,member_name,enrollment_date,last_flight_date,tier_code,agent_name,state,country_code,post_code,dob,active_member,member_type,age,stale_member,as_of_date,source_id,source_file,file_row_number,extracted_at
+AUS:1,AUS,1,Mike,2022-05-11,2022-08-01,PLT,NULL,NULL,AUS,NULL,NULL,NULL,NULL,NULL,false,2022-09-13,AUS,data/samples/AUS.xlsx,2,2022-09-13 18:00:00
+AUS:3,AUS,3,Cristina,2022-03-12,2022-03-20,SLV,NULL,NULL,AUS,NULL,1998-03-12,NULL,NULL,24,true,2022-09-13,AUS,data/samples/AUS.xlsx,4,2022-09-13 18:00:00
+GLOBAL:2256,GLOBAL,2256,Jacob,2010-10-12,2012-10-13,SLV,Sam,VIC,AUS,NULL,1985-03-05,A,NULL,37,true,2022-09-13,FLAT,data/demo/members_20220913/members_20220913_brief.txt,6,2022-09-13 18:00:00

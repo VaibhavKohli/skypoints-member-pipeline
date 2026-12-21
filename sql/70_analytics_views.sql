@@ -9,6 +9,9 @@
 -- The feed's one key is member_id. It names no source, so it can only match a member whose ID is
 -- global (ADR-0001). A redemption counts toward the member's current country: after a move, all of
 -- them do. One without a known member stays in the view as an orphan (DQ-21).
+--
+-- On Snowflake, replacing a view drops the grants made on it, and every run replaces it. Grant with
+-- GRANT SELECT ON FUTURE VIEWS IN SCHEMA core instead.
 
 CREATE OR REPLACE VIEW core.v_redemption_member AS
 SELECT

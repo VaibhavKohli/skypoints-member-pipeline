@@ -1,2 +1,2 @@
-record_key,rule_id,reason_code,action,field,raw_value,source_id,source_file,file_row_number,array_index
-AUS:2,DQ-09,INVALID_DATE,quarantine,enrollment_date,2021-13-13,AUS,data/samples/AUS.xlsx,3,
+run_id,feed,record_key,rule_id,reason_code,action,field,raw_value,source_id,source_file,file_row_number,array_index,raw_record
+R0001,members,AUS:2,DQ-09,INVALID_DATE,quarantine,enrollment_date,2021-13-13,AUS,data/samples/AUS.xlsx,3,NULL,"[""2"",""Jonnathan"",""GLD"",""35777"",""2021-13-13"",""44566""]"

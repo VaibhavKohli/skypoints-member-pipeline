@@ -1,2 +1,2 @@
-member_key,member_name,tier_code,enrollment_date,last_flight_date,dob,agent_name,state,country_code,active_member,member_type,age,stale_member,as_of_date,source_file,file_row_number
-GLOBAL:22345,Nora,PLT,2010-10-12,2012-10-13,1985-03-05,Sam,ONT,CAN,A,,37,true,2022-09-13,data/demo/members_20220913/members_20220913_brief.txt,5
+member_key,key_scope,member_id,member_name,enrollment_date,last_flight_date,tier_code,agent_name,state,country_code,post_code,dob,active_member,member_type,age,stale_member,as_of_date,source_id,source_file,file_row_number,extracted_at
+GLOBAL:22345,GLOBAL,22345,Nora,2010-10-12,2012-10-13,PLT,Sam,ONT,CAN,NULL,1985-03-05,A,NULL,37,true,2022-09-13,FLAT,data/demo/members_20220913/members_20220913_brief.txt,5,2022-09-13 18:00:00

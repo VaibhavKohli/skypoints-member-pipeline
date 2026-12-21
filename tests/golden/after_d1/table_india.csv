@@ -1,5 +1,5 @@
-member_key,member_name,tier_code,enrollment_date,last_flight_date,dob,agent_name,state,country_code,active_member,member_type,age,stale_member,as_of_date,source_file,file_row_number
-GLOBAL:223458,Ravi,SLV,2010-10-12,2012-10-13,1985-03-05,Sam,TN,IND,A,,37,true,2022-09-13,data/demo/members_20220913/members_20220913_brief.txt,3
-IND:1,Vikas,SLV,2022-01-01,2022-06-15,1998-12-01,,,IND,,I,23,false,2022-09-13,data/samples/IND.csv,2
-IND:2,Rahul,GLD,2022-03-05,2022-03-10,1982-08-13,,,IND,,C,40,true,2022-09-13,data/samples/IND.csv,3
-IND:3,Sameer,GLD,2022-02-20,2022-02-25,1952-08-13,,,IND,,I,70,true,2022-09-13,data/samples/IND.csv,4
+member_key,key_scope,member_id,member_name,enrollment_date,last_flight_date,tier_code,agent_name,state,country_code,post_code,dob,active_member,member_type,age,stale_member,as_of_date,source_id,source_file,file_row_number,extracted_at
+GLOBAL:223458,GLOBAL,223458,Ravi,2010-10-12,2012-10-13,SLV,Sam,TN,IND,NULL,1985-03-05,A,NULL,37,true,2022-09-13,FLAT,data/demo/members_20220913/members_20220913_brief.txt,3,2022-09-13 18:00:00
+IND:1,IND,1,Vikas,2022-01-01,2022-06-15,SLV,NULL,NULL,IND,NULL,1998-12-01,NULL,I,23,false,2022-09-13,IND,data/samples/IND.csv,2,2022-09-13 18:00:00
+IND:2,IND,2,Rahul,2022-03-05,2022-03-10,GLD,NULL,NULL,IND,NULL,1982-08-13,NULL,C,40,true,2022-09-13,IND,data/samples/IND.csv,3,2022-09-13 18:00:00
+IND:3,IND,3,Sameer,2022-02-20,2022-02-25,GLD,NULL,NULL,IND,NULL,1952-08-13,NULL,I,70,true,2022-09-13,IND,data/samples/IND.csv,4,2022-09-13 18:00:00

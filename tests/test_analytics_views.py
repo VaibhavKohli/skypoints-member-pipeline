@@ -41,3 +41,19 @@ def test_t073_given_a_redemption_without_a_member_when_queried_then_it_is_an_orp
         "SELECT txn_id, member_id, member_key, country_code, table_name, is_orphan"
         " FROM core.v_redemption_member"
     ).fetchall() == [("RX1", "1", None, None, None, True)]
+
+
+def test_t099_given_a_member_who_moves_after_redeeming_when_queried_then_all_miles_move() -> None:
+    con = connect()
+    members_1, members_2, feed_1, _ = DEMO_DELIVERIES
+    query = "SELECT DISTINCT country_code, tier_code, is_orphan FROM core.v_redemption_member"
+
+    run_delivery(con, feed_1, RUN_TS)
+    before_she_is_known = con.execute(query).fetchall()
+    run_delivery(con, members_1, RUN_TS)
+    in_the_united_states = con.execute(query).fetchall()
+    run_delivery(con, members_2, RUN_TS)
+
+    assert before_she_is_known == [(None, None, True)]
+    assert in_the_united_states == [("USA", "GLD", False)]
+    assert con.execute(query).fetchall() == [("IND", "PLT", False)]
