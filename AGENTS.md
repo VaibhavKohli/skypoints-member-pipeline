@@ -37,17 +37,22 @@ defend in an interview (roughly 3 to 6); smaller choices go in `docs/design.md`.
 - DQ: every rule records its results, and each failure gets the action its rule defines.
 
 ## Workflow
-- Phases S, 0, 1, 2, 3. Stop after each phase and wait for the owner's "go".
-- Phases 0–1: `/planner`. Phases 2–3: `/next-tdd-step`, one backlog commit heading (C-nn) per
-  run: a red, green, refactor cycle for each of its cases, in order, then one review, one stop
-  and the heading's commit message. A case marked (red-first) ends its run after the failing
-  test, for a red commit; the next run resumes at green and finishes the heading.
-- TDD: red, green, refactor. A red-only commit stays genuinely red (no `xfail`); the owner
-  pushes only after the green commit, because GitHub Actions checks the last commit of a push.
+- Phases S, 0, 1, 2, 3. Phases S, 0 and 1 each stopped for the owner's "go". Phases 2 and 3 run to
+  the end on their own, and stop early only for the reasons listed in `/next-tdd-step`.
+- Phases 0–1: `/planner`. Phases 2–3: `/next-tdd-step`. One run builds every remaining MVP heading
+  in `docs/backlog.md`, section by section, then finishes Phase 3. EXTRA headings are designed, not
+  built.
+- TDD: red, green, refactor, for each case. The failing test of a case marked (red-first) is
+  committed alone, before the code. A red commit stays genuinely red (no `xfail`), and is never the
+  last commit of a push, because that is the one GitHub Actions checks.
 - One logical change per commit, with a conventional-commit message.
-- The owner makes every commit. Never commit, push, amend, rebase or squash.
-- Before stopping, show a diff summary, the test and lint results, and a proposed commit message.
-- The `reviewer` subagent gets the diff from the main session; its findings come back there.
+- Claude commits and pushes only in a `/next-tdd-step` run, or when the owner asks. It stages files by
+  name, pushes only with a plain `git push origin main`, and checks that push's CI run.
+- Never force-push, amend, rebase, reset, squash or rewrite history. Fix a mistake with a new commit.
+- At the end of each section, the `reviewer` subagent gets the section's diff from the main session.
+  Its findings come back there, to be fixed, deferred or rejected. Silent data loss, duplicates and
+  wrong results are never deferred.
+- `review/progress.md` holds a report per section: commits, test counts, findings and choices.
 - `/update-ai-usage` runs in the main session at milestones and after real corrections,
   not after every review.
 - Project rules live in this repo (this file, `.claude/rules/`, `docs/`), never in an
@@ -70,7 +75,8 @@ defend in an interview (roughly 3 to 6); smaller choices go in `docs/design.md`.
 - No secrets and no real customer data. Sample data only.
 - Ask the owner before adding any dependency, and say why it is needed.
 - Don't invent requirements. State the assumption, flag it, and cite evidence (file, row, value).
-- Don't deviate from `docs/design.md` without flagging it and asking.
+- Don't deviate from `docs/design.md` without flagging it and asking. The one approved exception:
+  what the backlog tags EXTRA is designed, not built, and the README says so.
 - If you're not sure something works in Snowflake, say so and say how to verify it.
 
 ## Tooling
@@ -81,10 +87,11 @@ running `python tasks.py check` on push (Python 3.11 and 3.13 on Ubuntu, 3.13 on
 
 ## Definition of done
 - README: problem, architecture, how to run, deliverable-to-file map, data-issue summary,
-  assumptions, scaling, Azure mapping, how the AI workspace was used, what's next.
+  assumptions, scaling, Azure mapping, how the AI workspace was used, what is designed but not
+  built, what's next.
 - `docs/adr/`, `docs/AI_USAGE.md`, and `DEMO.md` (a 10–15 minute script, including a
   one-minute walkthrough of the AI workspace).
-- A self-review against every deliverable, every `DI` and the job-description priorities.
+- A self-review against every deliverable, every `DI` and the brief's expectations.
 - A clean-clone run: clone, `python tasks.py setup`, `python tasks.py demo` (or `make setup`,
   `make demo`).
 - The 10 most likely interview questions, each with a short answer, in `notes/interview-prep.md`
@@ -98,10 +105,11 @@ running `python tasks.py check` on push (Python 3.11 and 3.13 on Ubuntu, 3.13 on
 - Commands, run only by the owner (`.claude/commands/`): `/planner`, `/next-tdd-step`,
   `/update-ai-usage`, and `/review-bundle <label>`, which writes a plain-text bundle for the
   owner's external reviewer to `review/bundle-<label>.txt`.
-- Subagent: `reviewer` (`.claude/agents/`). Git denies: `.claude/settings.json`.
+- Subagent: `reviewer` (`.claude/agents/`). Git permissions: `.claude/settings.json`.
 - Requirements, data issues, design, ADRs, DQ rules, backlog: `docs/` (written in Phases 0–1).
 - Samples: `data/samples/`. Demo deliveries: `data/demo/`. CI: `.github/workflows/`.
 - SQL: `sql/`, numbered in run order. Files whose header says `Engines: Snowflake, DuckDB` run
   unchanged on both engines (ADR-0003).
-- Local only (gitignored): `notes/` (interview prep), `review/` (review bundles).
+- Local only (gitignored): `notes/` (interview prep), `review/` (review bundles and the progress
+  report).
 - AI log: `docs/AI_USAGE.md`. One honest entry per milestone and per real correction.

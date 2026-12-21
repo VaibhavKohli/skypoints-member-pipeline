@@ -20,7 +20,8 @@ also run on DuckDB, locally and in CI (ADR-0003).
     returns NULL; use `CASE`), `DATE_TRUNC` (DuckDB 2.0 returns a TIMESTAMP for a DATE; use
     `YEAR` and `MONTH`, or cast to DATE).
 
-  A lint test enforces both lists (T-033). Parsing (dates, JSON) and hashing are
+  Authors follow both lists, and the section reviewer checks them. The lint test for them (T-033)
+  is designed, not built (backlog C14, EXTRA). Parsing (dates, JSON) and hashing are
   engine-specific: they live in Snowflake-only files and, locally, in Python.
 - One purpose per file, numbered in run order: `sql/01_setup.sql`, `sql/02_tables.sql`, ...
 - Each file starts with a header comment: purpose, deliverable number, engines, the step it
@@ -57,10 +58,11 @@ also run on DuckDB, locally and in CI (ADR-0003).
   can't catch this.
 - So all DDL runs in the prepare step, before the run's transactions. A file whose header says
   `Runs in: transaction 1` or `Runs in: transaction 2` holds DML and queries only. Its work
-  tables are CTEs or run-keyed tables. A lint test enforces this (T-034).
+  tables are CTEs or run-keyed tables. The section reviewer checks this: the lint test for it
+  (T-034) is designed, not built (backlog C14, EXTRA).
 - Never `TRUNCATE`; use `DELETE`. Snowflake treats `TRUNCATE` as DML, so it isn't a
   transaction risk, but on a landing table it also deletes the load metadata, so COPY INTO
-  would load the same files again. The lint flags it in every file.
+  would load the same files again. The section reviewer checks every file for it.
 - In a task, transaction 2 is an explicit `BEGIN TRANSACTION ... COMMIT`, because tasks run with
   AUTOCOMMIT on.
 

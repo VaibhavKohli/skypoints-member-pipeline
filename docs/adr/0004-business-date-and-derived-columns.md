@@ -1,6 +1,11 @@
 # ADR-0004: Deliveries, the business date, and derived columns over time
 
 - **Status:** Accepted, 2026-12-20.
+- **Built in this submission:** without the control-file checks (DQ-25 and DQ-26, backlog
+  C11) and the date freeze on a rejected file (C38), which are designed, not built. Instead, a time
+  with no offset, or a loaded path with different content, stops the run. The business date moves
+  even if a file is rejected, and a SHA-256 or row count that differs from the control file isn't
+  noticed.
 - **Deliverables:** D2, D3, D7. **Rules:** DQ-11, DQ-22, DQ-23, DQ-25, DQ-26.
 - **Tests:** T-024 to T-027, T-030 to T-032, T-039, T-057 to T-062, T-064 to T-066.
 

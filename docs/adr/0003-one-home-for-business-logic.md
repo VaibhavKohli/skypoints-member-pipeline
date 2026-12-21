@@ -1,6 +1,10 @@
 # ADR-0003: One home for the business logic: SQL that runs on DuckDB and Snowflake
 
 - **Status:** Accepted, 2026-12-20.
+- **Built in this submission:** without the SQL lints (backlog C14, C40), member typing on
+  Snowflake (C33) and the parity checks (C35), which are designed, not built. Instead, a reviewer
+  checks the SQL against `.claude/rules/sql.md`, Python types the members locally, and the case and
+  golden tests run on DuckDB only.
 - **Deliverables:** D1 to D5 (where the logic lives), D6 (the local demo), D7 (Snowflake in
   production).
 - **Tests:** T-028, T-033, T-034, T-076, T-077, T-079; the parity checks

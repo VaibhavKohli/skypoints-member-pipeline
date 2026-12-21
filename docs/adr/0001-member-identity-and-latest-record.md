@@ -1,6 +1,9 @@
 # ADR-0001: Member identity across sources, and what "latest" means
 
 - **Status:** Accepted, 2026-12-20.
+- **Built in this submission:** without DQ-24 and DQ-17, which are designed, not built
+  (backlog C23). Instead, latest record wins still picks one winner in any load order, but it
+  doesn't flag two same-time records that disagree on the country, or a global ID with a new name.
 - **Deliverables:** D3 (routing with latest record wins), D4 (the JSON join), D5 (key uniqueness).
 - **Evidence:** DI-02, DI-12, DI-13, DI-17, DI-18, DI-19.
 - **Rules:** DQ-16, DQ-17, DQ-24, DQ-27. **Tests:** T-048, T-049, T-053 to T-056, T-061, T-065.

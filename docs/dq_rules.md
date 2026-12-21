@@ -29,6 +29,11 @@ numbers are stable. The policy behind the actions is ADR-0002.
 Every rule records each result in `dq.dq_result`. Every run writes one row per rule to
 `dq.dq_summary`, zero counts included. `design.md` §13 gives the order of evaluation.
 
+**Designed, not built:** DQ-17, DQ-24, DQ-25 and DQ-26 (backlog C23 and C11, both EXTRA). The DQ
+summary leaves them out, because a 0 would claim a check that never ran. Instead of DQ-25 and DQ-26,
+the run stops with an error if an extraction time has no offset, or if a loaded path arrives with
+different content (T-083, T-084).
+
 ## Rules
 
 | DQ | Check | Severity | Action | Reason codes | Runs in | From | Tests |
