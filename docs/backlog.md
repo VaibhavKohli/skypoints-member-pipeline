@@ -487,6 +487,12 @@ Files: `tests/test_idempotency.py`.
   is in landing once, the second run succeeds, and every table equals a clean first run on
   business columns.
 
+Added by the section review:
+- [x] **T-097** Given a country name with an apostrophe, when run, then its table is created. Given a
+  country table that `seeds/country.csv` no longer lists but still holds members, when a run starts,
+  then it stops and names the table: its members would stay there, wherever they move. Given a good
+  run and then a rejected one, then everything the first one published stays.
+
 ## 7. JSON flatten and join
 
 ### C27 · MVP · `feat(redemptions): flatten documents to one candidate per redemption (T-067, T-068)`

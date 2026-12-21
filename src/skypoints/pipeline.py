@@ -1,7 +1,7 @@
 """One delivery, end to end (docs/design.md §4)."""
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -9,12 +9,13 @@ from pathlib import Path
 import duckdb
 
 from skypoints.candidates import load_member_candidates, load_redemption_candidates
-from skypoints.config import ROOT, load_sources
+from skypoints.config import ROOT, ConfigError, load_sources
 from skypoints.control import Feed
 from skypoints.db import (
     SQL_DIR,
     LayerCounts,
     RowCounts,
+    count_rows,
     create_tables,
     run_sql,
     run_sql_file,
@@ -23,6 +24,7 @@ from skypoints.db import (
 from skypoints.landing import InboxFile, land_delivery
 from skypoints.render import (
     SEEDS_DIR,
+    read_countries,
     render_country_ddl,
     render_country_refresh,
     render_reference_data,
@@ -101,11 +103,32 @@ def run_delivery(
 def prepare(con: duckdb.DuckDBPyConnection, sql_dir: Path, seeds_dir: Path) -> None:
     """Run every DDL statement and load the reference data, before the run's transactions.
 
-    Snowflake would commit an open transaction at any DDL statement (docs/design.md §4).
+    Snowflake would commit an open transaction at any DDL statement (docs/design.md §4). Raises
+    ConfigError if a seed can't be used.
     """
     create_tables(con, sql_dir)
+    _check_for_abandoned_tables(con, read_countries(seeds_dir))
     con.execute(translate_ddl(render_country_ddl(sql_dir, seeds_dir)))
     con.execute(render_reference_data(seeds_dir))
+
+
+def _check_for_abandoned_tables(
+    con: duckdb.DuckDBPyConnection, countries: Sequence[Mapping[str, str]]
+) -> None:
+    """Refuse to run if a country table that the seeds no longer list still holds members.
+
+    No run would refresh it again, so its members would stay in it, frozen, wherever they move.
+    """
+    listed = {country["table_name"] for country in countries}
+    for (table,) in con.execute(
+        "SELECT table_name FROM information_schema.tables"
+        " WHERE table_schema = 'core' AND STARTS_WITH(table_name, 'table_')"
+    ).fetchall():
+        if table not in listed and (members := count_rows(con, f"core.{table}")):
+            raise ConfigError(
+                f"core.{table} still holds {members} members, but seeds/country.csv no longer"
+                " lists it: restore its row, or drop the table"
+            )
 
 
 def _type_files(

@@ -90,3 +90,17 @@ def test_t054_given_a_newer_record_when_conformed_then_it_counts_as_one_update()
     run_sql_file(con, "40_member_current.sql", counts=counts)
 
     assert counts["core.member_current"] == RowCounts(inserted=1, updated=1)
+
+
+def test_t097_given_two_records_of_a_member_in_one_run_when_conformed_then_one_wins() -> None:
+    con = new_database()
+    start_run(con)
+    add_candidate(con, source_file="a.txt", **ELENA_USA)
+    add_candidate(con, source_file="b.txt", **ELENA_IND)
+    run_sql_file(con, "31_member_staging.sql")
+
+    run_sql_file(con, "40_member_current.sql")
+
+    assert con.execute("SELECT country_code, source_file FROM core.member_current").fetchall() == [
+        ("IND", "b.txt")
+    ]

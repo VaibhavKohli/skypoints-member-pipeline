@@ -69,7 +69,7 @@ USING (
                 s.file_row_number DESC NULLS LAST
         ) = 1
         UNION ALL
-        -- A member with no new record keeps the one they have.
+        -- A member with no new record keeps the one they have. Only a date that moved changes them.
         SELECT
             c.member_key,
             c.key_scope,
@@ -91,6 +91,8 @@ USING (
             c.extracted_at,
             c.record_hash
         FROM core.member_current AS c
+        INNER JOIN control.feed_state AS f
+            ON f.feed = 'members' AND f.business_date <> c.as_of_date
         LEFT JOIN affected AS a ON a.member_key = c.member_key
         WHERE a.member_key IS NULL
     )

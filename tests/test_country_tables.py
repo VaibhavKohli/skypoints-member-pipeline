@@ -6,6 +6,7 @@ from pathlib import Path
 import duckdb
 import pytest
 
+from skypoints.config import ConfigError
 from skypoints.db import SQL_DIR
 from skypoints.pipeline import prepare, run_delivery
 from skypoints.render import SEEDS_DIR
@@ -13,6 +14,7 @@ from skypoints.runlog import RunStatus
 from support import DEMO_DELIVERIES, RUN_TS, connect, write_delivery
 
 DELIVERY_1, DELIVERY_2 = DEMO_DELIVERIES[:2]
+UNITED_KINGDOM = "GBR,United Kingdom,table_united_kingdom"
 AFTER_DELIVERY_1 = {
     "table_australia": ["AUS:1", "AUS:3", "GLOBAL:2256"],
     "table_canada": ["GLOBAL:22345"],
@@ -46,12 +48,12 @@ def read_counts(con: duckdb.DuckDBPyConnection, run_id: str) -> dict[str, tuple[
     return {table.removeprefix("core."): tuple(counts) for table, *counts in rows}
 
 
-def add_united_kingdom(tmp_path: Path) -> Path:
-    """Copy the seeds, with a row added for the United Kingdom."""
+def copy_seeds(tmp_path: Path, *countries: str) -> Path:
+    """Copy the seeds, with rows added to the countries."""
     seeds_dir = tmp_path / "seeds"
     shutil.copytree(SEEDS_DIR, seeds_dir)
     with (seeds_dir / "country.csv").open("a", encoding="utf-8") as file:
-        file.write("GBR,United Kingdom,table_united_kingdom\n")
+        file.writelines(f"{country}\n" for country in countries)
     return seeds_dir
 
 
@@ -95,7 +97,7 @@ def test_t062_given_a_new_seed_row_when_the_next_run_prepares_then_its_table_is_
 ) -> None:
     con = connect()
     run_delivery(con, DELIVERY_1, RUN_TS)
-    seeds_dir = add_united_kingdom(tmp_path)
+    seeds_dir = copy_seeds(tmp_path, UNITED_KINGDOM)
 
     prepare(con, SQL_DIR, seeds_dir)
 
@@ -114,7 +116,7 @@ def test_t062_given_a_new_country_when_its_member_arrives_then_they_are_routed_t
         write_delivery(tmp_path, "d1", files),
         RUN_TS,
         root=tmp_path,
-        seeds_dir=add_united_kingdom(tmp_path),
+        seeds_dir=copy_seeds(tmp_path, UNITED_KINGDOM),
     )
 
     assert read_country_tables(con)["table_united_kingdom"] == ["GLOBAL:9"]
@@ -157,3 +159,36 @@ def test_t052_given_a_member_not_in_a_country_table_when_the_run_ends_then_it_is
     ).fetchall()
     assert ("DQ-22", field, detail) in found
     assert con.execute("SELECT COUNT(*) FROM core.table_india").fetchone() == (0,)
+
+
+def test_t097_given_an_apostrophe_in_a_country_name_when_run_then_its_table_is_created(
+    tmp_path: Path,
+) -> None:
+    con = connect()
+    seeds_dir = copy_seeds(tmp_path, "CIV,Côte d'Ivoire,table_ivory_coast")
+
+    result = run_delivery(con, DELIVERY_1, RUN_TS, seeds_dir=seeds_dir)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert read_country_tables(con)["table_ivory_coast"] == []
+
+
+@pytest.mark.parametrize(
+    "replacement", ["IND,India,table_bharat\n", ""], ids=["renamed", "removed"]
+)
+def test_t097_given_a_country_table_that_the_seeds_no_longer_list_when_run_then_an_error_names_it(
+    replacement: str, tmp_path: Path
+) -> None:
+    con = connect()
+    run_delivery(con, DELIVERY_1, RUN_TS)
+    seeds_dir = copy_seeds(tmp_path)
+    seed = seeds_dir / "country.csv"
+    text = seed.read_text(encoding="utf-8").replace("IND,India,table_india\n", replacement)
+    seed.write_text(text, encoding="utf-8")
+
+    # Its members would stay there, frozen, while the new table gets them too.
+    with pytest.raises(ConfigError, match=r"core\.table_india still holds 4 members"):
+        run_delivery(con, DELIVERY_2, RUN_TS, seeds_dir=seeds_dir)
+
+    assert con.execute("SELECT run_id FROM control.run_log").fetchall() == [("R0001",)]
+    assert con.execute("SELECT COUNT(*) FROM ref.country WHERE iso3 = 'IND'").fetchone() == (1,)

@@ -5,6 +5,7 @@
 -- Runs in:     prepare (DDL, so never inside a run's transactions)
 -- Inputs:      ref.country
 -- Outputs:     core.table_<country>
+-- VERIFY: not run on Snowflake yet. Run it twice: the second run must change nothing.
 
 CREATE OR ALTER TABLE core.{{table_name}} (
     member_key VARCHAR(39) NOT NULL,

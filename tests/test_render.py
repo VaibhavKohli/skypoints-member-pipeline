@@ -47,6 +47,7 @@ def test_t045_given_a_seed_row_with_a_gap_when_rendered_then_an_error_names_the_
         pytest.param("gb,United Kingdom,table_uk", "gb", id="not-an-iso3-code"),
         pytest.param("IND,Bharat,table_bharat", "IND", id="a-country-twice"),
         pytest.param("GBR,United Kingdom,table_india", "table_india", id="a-table-twice"),
+        pytest.param('GBR,"United\nKingdom",table_uk', "United", id="a-line-break-in-a-name"),
     ],
 )
 def test_t063_given_an_unusable_country_seed_when_rendered_then_an_error_names_it(
@@ -111,7 +112,7 @@ def test_t063_given_the_seeds_and_templates_when_the_command_runs_then_it_writes
             id="an-alias-longer-than-the-country-field",
         ),
         pytest.param("country_alias", "code,iso3\nAU,AUS\n", "code", id="another-column-name"),
-        pytest.param("country_alias", "", "country_alias", id="an-empty-file"),
+        pytest.param("country_alias", "", "the columns are", id="an-empty-file"),
         pytest.param(
             "allowed_value",
             "field,allowed_value\ntier_code,GLD\ntier_code,GLD\n",
@@ -126,7 +127,7 @@ def test_t096_given_a_seed_that_would_misroute_or_repeat_rows_when_rendered_then
     shutil.copytree(SEEDS_DIR, tmp_path, dirs_exist_ok=True)
     (tmp_path / f"{seed}.csv").write_text(text, encoding="utf-8")
 
-    with pytest.raises(ConfigError, match=f"{seed}.*{problem}|{problem}"):
+    with pytest.raises(ConfigError, match=rf"seeds/{seed}\.csv: .*{problem}"):
         render_reference_data(tmp_path)
 
 

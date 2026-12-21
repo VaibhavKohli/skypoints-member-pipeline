@@ -35,6 +35,13 @@ HEADER = """\
 
 """
 
+VERIFY_TWICE = (
+    "-- VERIFY: not run on Snowflake yet. Run it twice: the second run must change nothing."
+)
+VERIFY_IN_TRANSACTION = (
+    "-- VERIFY: not run on Snowflake yet. Run it on the trial account, inside a transaction (V-08)."
+)
+
 
 def render_snowflake_files(sql_dir: Path, seeds_dir: Path) -> dict[str, str]:
     """Render every generated SQL file, by name."""
@@ -46,7 +53,7 @@ def render_snowflake_files(sql_dir: Path, seeds_dir: Path) -> dict[str, str]:
             engines="Snowflake, DuckDB",
             runs_in="prepare",
             inputs="seeds/",
-            outputs="ref.country, ref.country_alias, ref.allowed_value",
+            outputs="ref.country, ref.country_alias, ref.allowed_value\n" + VERIFY_TWICE,
         )
         + render_reference_data(seeds_dir),
         "51_country_tables_ddl.sql": HEADER.format(
@@ -56,7 +63,7 @@ def render_snowflake_files(sql_dir: Path, seeds_dir: Path) -> dict[str, str]:
             engines="Snowflake; DuckDB through the translator (src/skypoints/db.py)",
             runs_in="prepare (DDL, so never inside a run's transactions)",
             inputs="seeds/country.csv",
-            outputs="core.table_<country>",
+            outputs="core.table_<country>\n" + VERIFY_TWICE,
         )
         + render_country_ddl(sql_dir, seeds_dir),
         "56_country_tables_refresh.sql": HEADER.format(
@@ -66,9 +73,7 @@ def render_snowflake_files(sql_dir: Path, seeds_dir: Path) -> dict[str, str]:
             engines="Snowflake, DuckDB",
             runs_in="transaction 2, after sql/40",
             inputs="control.run_context, core.member_current",
-            outputs="core.table_<country>, dq.dq_result (DQ-22)\n"
-            "-- VERIFY: not run on Snowflake yet. Run it on the trial account, inside a transaction"
-            " (V-08).",
+            outputs="core.table_<country>, dq.dq_result (DQ-22)\n" + VERIFY_IN_TRANSACTION,
         )
         + render_country_refresh(sql_dir, seeds_dir),
     }
@@ -109,6 +114,8 @@ def read_countries(seeds_dir: Path) -> list[dict[str, str]]:
             raise ConfigError(f"seeds/country.csv: '{iso3}' is not an ISO alpha-3 code")
         if re.fullmatch("table_[a-z_]+", table) is None or tables.count(table) > 1:
             raise ConfigError(f"seeds/country.csv: '{table}' is malformed or repeated")
+        if not country["country_name"].isprintable():  # a line break would end a SQL comment
+            raise ConfigError(f"seeds/country.csv: unprintable name {country['country_name']!r}")
 
     codes = {country["iso3"] for country in countries}
     for alias, iso3 in _read_seed(seeds_dir, "country_alias"):
@@ -126,8 +133,8 @@ def _render(template: Path, seeds_dir: Path) -> Iterator[str]:
     _, body = template.read_text(encoding="utf-8").split("\n\n", maxsplit=1)
     for country in read_countries(seeds_dir):
         sql = body
-        for name, value in country.items():
-            sql = sql.replace(f"{{{{{name}}}}}", value)
+        for name, value in country.items():  # the country name is inside a string literal
+            sql = sql.replace(f"{{{{{name}}}}}", value.replace("'", "''"))
         yield sql
 
 

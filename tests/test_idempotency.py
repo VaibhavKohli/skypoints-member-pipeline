@@ -1,6 +1,7 @@
 """Re-runs change nothing, and the load order doesn't matter."""
 
 import contextlib
+from datetime import date
 from pathlib import Path
 
 import duckdb
@@ -66,15 +67,21 @@ def test_t065_given_two_deliveries_in_either_order_when_read_then_the_tables_are
 
 
 @pytest.mark.parametrize(
-    "statement", [LOSE_A_MEMBER, "SELECT no_column;"], ids=["rejected", "crashed"]
+    ("statement", "raises"),
+    [
+        pytest.param(LOSE_A_MEMBER, False, id="rejected"),
+        pytest.param("SELECT no_column;", True, id="crashed"),
+    ],
 )
 def test_t066_given_a_failed_first_run_when_the_delivery_runs_again_then_it_equals_a_clean_run(
-    statement: str, tmp_path: Path
+    statement: str, raises: bool, tmp_path: Path
 ) -> None:
     con, clean = connect(), connect()
     run_delivery(clean, DELIVERY_1, RUN_TS)
-    with contextlib.suppress(duckdb.Error):  # the crashed run raises
+    crashes = pytest.raises(duckdb.Error) if raises else contextlib.nullcontext()
+    with crashes:
         run_delivery(con, DELIVERY_1, RUN_TS, sql_dir=break_staging(tmp_path, statement))
+    assert con.execute("SELECT status FROM control.run_log").fetchall() == [("REJECTED",)]
 
     result = run_delivery(con, DELIVERY_1, RUN_TS)
 
@@ -85,3 +92,21 @@ def test_t066_given_a_failed_first_run_when_the_delivery_runs_again_then_it_equa
     assert con.execute(
         "SELECT COUNT(*), COUNT(DISTINCT (source_file, file_row_number)) FROM landing.member_record"
     ).fetchone() == (18, 18)
+
+
+def test_t097_given_a_good_run_when_the_next_one_is_rejected_then_what_it_published_stays(
+    tmp_path: Path,
+) -> None:
+    con = connect()
+    run_delivery(con, DELIVERY_1, RUN_TS)
+    published = read_tables(con)
+
+    result = run_delivery(con, DELIVERY_2, RUN_TS, sql_dir=break_staging(tmp_path, LOSE_A_MEMBER))
+
+    assert result.status is RunStatus.REJECTED
+    after = read_tables(con)
+    assert len(after.pop("landing.member_record")) == len(published["landing.member_record"]) + 2
+    assert after == {name: rows for name, rows in published.items() if name in after}
+    assert con.execute(
+        "SELECT date_advanced, feed_business_date FROM control.run_log WHERE run_id = 'R0002'"
+    ).fetchall() == [(False, date(2022, 9, 13))]
