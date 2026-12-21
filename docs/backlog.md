@@ -395,10 +395,10 @@ Red commit first: `test(conformed): Elena wins in either load order, failing (T-
 
 Files: `sql/40_member_current.sql`, `sql/02_tables.sql` (`core.member_current`),
 `tests/test_member_current.py`, `tests/cases/latest_record.csv`.
-- [ ] **T-053** (red-first) Given Elena from delivery 1 (USA, GLD, extracted 2022-09-13T18:00Z)
+- [x] **T-053** (red-first) Given Elena from delivery 1 (USA, GLD, extracted 2022-09-13T18:00Z)
   and from delivery 2 (IND, PLT, 2022-09-14T18:00Z), loaded in either order, then one current
   row: IND, PLT.
-- [ ] **T-054** Given `tests/cases/latest_record.csv`, when `core.member_current` is built, in
+- [x] **T-054** Given `tests/cases/latest_record.csv`, when `core.member_current` is built, in
   both load orders, then each key's winner follows `extracted_at DESC`,
   `last_flight_date DESC NULLS LAST`, `source_file DESC`, `file_row_number DESC`. The cases
   include NULL Last Flight Dates. This is the first MERGE: VERIFY V-01.

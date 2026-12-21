@@ -1,0 +1,14 @@
+case,member_id,extracted_at,last_flight_date,source_file,file_row_number,wins
+a later extraction wins over a later flight,1,2022-09-14 18:00:00,2022-01-01,b.txt,2,yes
+a later extraction wins over a later flight,1,2022-09-13 18:00:00,2022-09-01,a.txt,2,no
+a later extraction wins without a flight date,2,2022-09-14 18:00:00,,b.txt,2,yes
+a later extraction wins without a flight date,2,2022-09-13 18:00:00,2022-09-01,a.txt,2,no
+the same extraction: the later flight wins,3,2022-09-13 18:00:00,2022-09-01,a.txt,2,yes
+the same extraction: the later flight wins,3,2022-09-13 18:00:00,2022-08-01,b.txt,2,no
+the same extraction: a missing flight date loses,4,2022-09-13 18:00:00,2001-01-01,a.txt,2,yes
+the same extraction: a missing flight date loses,4,2022-09-13 18:00:00,,b.txt,2,no
+no flight dates: the later file name wins,5,2022-09-13 18:00:00,,b.txt,2,yes
+no flight dates: the later file name wins,5,2022-09-13 18:00:00,,a.txt,9,no
+the same file: the later row wins,6,2022-09-13 18:00:00,2022-09-01,a.txt,10,yes
+the same file: the later row wins,6,2022-09-13 18:00:00,2022-09-01,a.txt,9,no
+a single record,7,2022-09-13 18:00:00,,a.txt,2,yes

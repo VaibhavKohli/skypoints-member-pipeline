@@ -6,8 +6,8 @@ from datetime import datetime
 import duckdb
 import pytest
 
-from skypoints.db import run_sql_file
-from support import add_candidate, new_database, start_run
+from skypoints.db import LayerCounts, RowCounts, run_sql_file
+from support import add_candidate, new_database, read_cases, start_run
 
 ELENA_USA = {"country": "USA", "tier_code": "GLD", "extracted_at": datetime(2022, 9, 13, 18, 0)}
 ELENA_IND = {"country": "IND", "tier_code": "PLT", "extracted_at": datetime(2022, 9, 14, 18, 0)}
@@ -40,3 +40,53 @@ def test_t053_given_elena_in_two_deliveries_when_loaded_in_either_order_then_ind
     assert con.execute(
         "SELECT member_key, country_code, tier_code FROM core.member_current"
     ).fetchall() == [("GLOBAL:1", "IND", "PLT")]
+
+
+@pytest.mark.parametrize("backwards", [False, True], ids=["in-order", "reversed"])
+def test_t054_given_competing_records_when_conformed_then_the_winner_follows_the_adr(
+    backwards: bool,
+) -> None:
+    cases = read_cases("latest_record.csv")
+    records: list[dict[str, object]] = [
+        {
+            "member_id": case["member_id"],
+            "extracted_at": datetime.fromisoformat(case["extracted_at"]),
+            "last_flight_date": case["last_flight_date"] or None,
+            "source_file": case["source_file"],
+            "file_row_number": int(case["file_row_number"]),
+        }
+        for case in cases
+    ]
+
+    con = load(records[::-1] if backwards else records)
+
+    winners = con.execute(
+        "SELECT member_id, source_file, file_row_number FROM core.member_current ORDER BY member_id"
+    ).fetchall()
+    assert winners == [
+        (case["member_id"], case["source_file"], int(case["file_row_number"]))
+        for case in cases
+        if case["wins"] == "yes"
+    ]
+
+
+def test_t054_given_the_same_run_twice_when_conformed_then_nothing_is_written_again() -> None:
+    con = load([ELENA_USA])
+    counts = LayerCounts(RowCounts)
+
+    run_sql_file(con, "40_member_current.sql", counts=counts)
+
+    assert counts["core.member_current"] == RowCounts()
+
+
+def test_t054_given_a_newer_record_when_conformed_then_it_counts_as_one_update() -> None:
+    con = load([ELENA_USA])
+    start_run(con, run_id="R0002", as_of_date="2022-09-14")
+    add_candidate(con, source_file="b.txt", **ELENA_IND)
+    add_candidate(con, source_file="b.txt", member_id="2")
+    run_sql_file(con, "31_member_staging.sql")
+    counts = LayerCounts(RowCounts)
+
+    run_sql_file(con, "40_member_current.sql", counts=counts)
+
+    assert counts["core.member_current"] == RowCounts(inserted=1, updated=1)

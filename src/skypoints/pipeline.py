@@ -30,6 +30,7 @@ logger = logging.getLogger(__name__)
 SHARED_SQL = (
     "30_member_dq.sql",
     "31_member_staging.sql",
+    "40_member_current.sql",
     "80_reconciliation.sql",
     "81_dq_summary.sql",
 )
