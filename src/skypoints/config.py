@@ -96,7 +96,10 @@ def load_sources(path: Path) -> dict[str, SourceConfig]:
     Raises ConfigError, naming the source and the column, if a config can't be used as written.
     """
     with path.open("rb") as file:
-        sources = tomllib.load(file)
+        try:
+            sources = tomllib.load(file)
+        except tomllib.TOMLDecodeError as error:
+            raise ConfigError(f"{path}: not valid TOML: {error}") from error
     return {source_id: _build_source(source_id, source) for source_id, source in sources.items()}
 
 
@@ -107,6 +110,7 @@ def _build_source(source_id: str, source: dict[str, Any]) -> SourceConfig:
     file_format = _parse_choice(source_id, "format", source["format"], FileFormat)
     is_json = file_format is FileFormat.JSON
     known_fields = REDEMPTION_FIELDS if is_json else MEMBER_FIELDS
+    mandatory = MANDATORY_REDEMPTION_FIELDS if is_json else MANDATORY_MEMBER_FIELDS
 
     columns: dict[str, ColumnConfig] = {}
     mapped_from: dict[str, str] = {}
@@ -118,26 +122,36 @@ def _build_source(source_id: str, source: dict[str, Any]) -> SourceConfig:
             raise ConfigError(
                 f"{label}: field '{config.field}' is already mapped from column '{first}'"
             )
+        if config.field in mandatory and not config.mandatory:
+            # Otherwise a file without this column would only warn (DQ-02), not be rejected.
+            raise ConfigError(f"{label}: '{config.field}' needs mandatory = true")
         mapped_from[config.field] = name
         columns[name] = config
 
     key_scope = _parse_choice(source_id, "key_scope", source["key_scope"], KeyScope)
 
-    mandatory = MANDATORY_REDEMPTION_FIELDS if is_json else MANDATORY_MEMBER_FIELDS
     if missing := mandatory - mapped_from.keys():
         fields = ", ".join(sorted(missing))
         raise ConfigError(f"{source_id}: no column maps to a mandatory field: {fields}")
+
+    country = source.get("country")
+    if not isinstance(country, str | None):
+        raise ConfigError(f"{source_id}: country must be text")
+    if not is_json and country is None and "country" not in mapped_from:
+        raise ConfigError(f"{source_id}: no country, and no column maps to it")
 
     return SourceConfig(
         source_id=source_id,
         format=file_format,
         key_scope=key_scope,
-        country=source.get("country"),
+        country=country,
         columns=columns,
     )
 
 
-def _build_column(label: str, column: dict[str, Any], known_fields: frozenset[str]) -> ColumnConfig:
+def _build_column(label: str, column: object, known_fields: frozenset[str]) -> ColumnConfig:
+    if not isinstance(column, dict):
+        raise ConfigError(f"{label}: not a table")
     _check_keys(label, column, required={"field"}, optional={"mandatory", "date_format"})
     field = column["field"]
     if field not in known_fields:

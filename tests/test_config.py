@@ -231,13 +231,15 @@ def test_t082_given_an_unusable_config_when_loaded_then_config_error_says_where(
     [
         pytest.param(
             NZL_SETTINGS,
-            'Name = { field = "member_name" }\nID = { field = "member_id" }',
+            'Name = { field = "member_name", mandatory = true }\n'
+            'ID = { field = "member_id", mandatory = true }',
             "enrollment_date",
             id="member-source",
         ),
         pytest.param(
             'format = "json"\nkey_scope = "global"',
-            'member = { field = "member_id" }\ntxn = { field = "txn_id" }',
+            'member = { field = "member_id", mandatory = true }\n'
+            'txn = { field = "txn_id", mandatory = true }',
             "feed_date, miles_redeemed, txn_date",
             id="redemption-source",
         ),
@@ -250,3 +252,53 @@ def test_t088_given_no_column_for_a_mandatory_field_when_loaded_then_config_erro
         load_nzl(tmp_path, columns, settings)
 
     assert str(error.value) == f"NZL: no column maps to a mandatory field: {missing}"
+
+
+MEMBER_COLUMNS = (
+    'Name = { field = "member_name", mandatory = true }\n'
+    'ID = { field = "member_id", mandatory = true }\n'
+    'Joined = { field = "enrollment_date", mandatory = true, date_format = "MMDDYYYY" }'
+)
+
+
+@pytest.mark.parametrize(
+    ("settings", "columns", "message"),
+    [
+        pytest.param(
+            NZL_SETTINGS,
+            'ID = { field = "member_id" }',
+            "NZL, column 'ID': 'member_id' needs mandatory = true",
+            id="a-mandatory-field-not-marked-so",
+        ),
+        pytest.param(
+            NZL_SETTINGS,
+            'ID = "member_id"',
+            "NZL, column 'ID': not a table",
+            id="a-column-without-settings",
+        ),
+        pytest.param(
+            NZL_SETTINGS.replace('"NZL"', "554"),
+            MEMBER_COLUMNS,
+            "NZL: country must be text",
+            id="a-numeric-country",
+        ),
+        pytest.param(
+            NZL_SETTINGS.replace('country = "NZL"', ""),
+            MEMBER_COLUMNS,
+            "NZL: no country, and no column maps to it",
+            id="no-country-at-all",
+        ),
+    ],
+)
+def test_t092_given_a_config_that_would_misroute_when_loaded_then_config_error_says_why(
+    settings: str, columns: str, message: str, tmp_path: Path
+) -> None:
+    with pytest.raises(ConfigError) as error:
+        load_nzl(tmp_path, columns, settings)
+
+    assert str(error.value) == message
+
+
+def test_t092_given_a_file_that_is_not_toml_when_loaded_then_config_error(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match="not valid TOML"):
+        load_nzl(tmp_path, MEMBER_COLUMNS + "\nID = 1")

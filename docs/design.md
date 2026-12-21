@@ -997,5 +997,7 @@ builds on.
 - **An XML feed**, if a partner sends one, would land as VARIANT through an XML file format and
   be read with `XMLGET` and `FLATTEN`, like the JSON.
 - **The DOB masking policy** (§21).
+- **A check on future enrolment dates.** DQ-11 covers DOB and Last Flight Date, because Age and
+  Stale_Member depend on them. An Enrollment Date after the business date loads unflagged.
 - **A per-field override** of the field-value policy (ADR-0002).
 - **A global member key from the source system** (ADR-0001, option E).

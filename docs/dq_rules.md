@@ -41,7 +41,7 @@ different content (T-083, T-084).
 | DQ-01 | The file's source has a config, and its header exists, repeats no name, and has every mandatory column | blocker | reject file | `SOURCE_UNKNOWN`, `SCHEMA_NO_HEADER`, `SCHEMA_DUPLICATE_COLUMN`, `SCHEMA_MISSING_MANDATORY_COLUMN` | file checks | DI-14 | T-010, T-011 |
 | DQ-02 | A configured optional column is missing from the header | warning | warn once per file; the field is NULL | `SCHEMA_MISSING_OPTIONAL_COLUMN` | file checks | DI-01, DI-16 | T-012, T-050 |
 | DQ-03 | A header column isn't in the config | warning | warn once per file; the column stays in landing, unmapped | `SCHEMA_UNEXPECTED_COLUMN` | file checks | DI-14 | T-013 |
-| DQ-04 | A flat-file record's type is `H` or `D`, and a data record (a `D` record, or a CSV or xlsx row) has as many fields as the header | error | quarantine the record | `RECORD_TYPE_UNKNOWN`, `RECORD_FIELD_COUNT` | typing | DI-01, DI-10 | T-021, T-086, T-087 |
+| DQ-04 | A flat-file record's type is `H` or `D`, and a data record (a `D` record, or a CSV or xlsx row) has as many fields as the header | error | quarantine the record | `RECORD_TYPE_UNKNOWN`, `RECORD_FIELD_COUNT` | typing | DI-01, DI-10 | T-021, T-086, T-087, T-089 |
 | DQ-05 | Member Name, Member ID and Enrollment Date are present (after DQ-06) | error | quarantine | `MISSING_MANDATORY_FIELD` | shared | D5 | T-040 |
 | DQ-06 | A null token (`NULL`, or an empty value) becomes NULL | info | standardise | `NULL_TOKEN` | typing | DI-23 | T-008, T-036 |
 | DQ-07 | DOB is missing, so Age is NULL | warning | warn | `DOB_MISSING` | shared | DI-16, DI-23 | T-041 |
@@ -55,7 +55,7 @@ different content (T-083, T-084).
 | DQ-15 | A value is longer than its column: Member ID 18, Member Name 255, Agent Name 255, Tier Code 5, State 5, Country 5, Post Code 10, Active Member 1, member type 1 | error | quarantine | `LENGTH_EXCEEDED` | shared | DI-03, DI-09, DI-11 | T-047 |
 | DQ-16 | Member ID is unique within a file (ADR-0001) | error | quarantine every row that shares it | `DUPLICATE_KEY` | shared | D5, DI-02, DI-17 | T-048 |
 | DQ-17 | A global Member ID arrives with a Member Name that its earlier records don't have | warning | warn; latest record wins still applies | `IDENTITY_CONFLICT` | shared | DI-02, DI-17 | T-056 |
-| DQ-18 | A JSON document parses, its `member_id` is a string, its `feed_date` is a valid `YYYYMMDD`, and `redemptions` is an array | error | quarantine the document | `JSON_INVALID` | typing | DI-12 | T-023 |
+| DQ-18 | A JSON document parses (a repeated key, `NaN` or `Infinity` makes it invalid), its `member_id` is a string and not a null token, its `feed_date` is a valid `YYYYMMDD`, and `redemptions` is an array | error | quarantine the document | `JSON_INVALID` | typing | DI-12 | T-023 |
 | DQ-19 | A redemption has a `txn_id`, a valid `txn_date` (`YYYYMMDD`) and an integer `miles_redeemed` | error | quarantine the redemption | `REDEMPTION_INVALID` | typing | DI-12 | T-068 |
 | DQ-20 | `txn_id` is unique within a file | error | quarantine every redemption that shares it | `DUPLICATE_TXN` | shared | DI-12 | T-070 |
 | DQ-21 | A redemption's `member_id` matches a global member in `core.member_current` | warning | warn; kept, and counted again on every redemption run | `ORPHAN_REDEMPTION` | shared | DI-13 | T-072 |
@@ -73,6 +73,9 @@ different content (T-083, T-084).
   failure (ADR-0004).
 - **Considered, with no rule:** enrolment after last flight, State against a reference list,
   whitespace, the characters in Member ID, exact duplicate rows (`data_issues.md` §8).
+- **A file that can't be read as its format** (not UTF-8, not a workbook, a workbook with two sheets,
+  an Excel error cell or an uncalculated formula) stops the run with an error that names the file,
+  before anything lands. No rule covers it, and reading on would guess (T-087, T-090, T-091).
 - **Production only, with no code:** freshness and volume checks (`design.md` §23).
 
 ## Expected counts on the demo deliveries

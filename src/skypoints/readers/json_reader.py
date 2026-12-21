@@ -8,7 +8,7 @@ from typing import Any, NoReturn
 
 from skypoints.config import SourceConfig
 from skypoints.parse import parse_date, parse_text
-from skypoints.readers.records import RawRecord, read_lines
+from skypoints.readers.records import RawRecord, decode_text, read_lines
 from skypoints.rules import JSON_INVALID, Finding
 
 SPACE = re.compile(r"[ \t\n\r]*")
@@ -27,7 +27,7 @@ class Document:
 
 def read_json(data: bytes) -> list[RawRecord]:
     """Read one document per line, or one per element if the file is a single array (A14)."""
-    text = data.decode("utf-8-sig")
+    text = decode_text(data)
     try:
         is_array = isinstance(json.loads(text), list)
     except (ValueError, RecursionError):  # more than one line of JSON, or not JSON at all
@@ -36,7 +36,10 @@ def read_json(data: bytes) -> list[RawRecord]:
 
 
 def parse_document(record: RawRecord, source: SourceConfig) -> Document:
-    """Parse a document and check its structure (DQ-18). Its redemptions are checked later."""
+    """Parse a document and check its structure (DQ-18). Its values stay as received.
+
+    The array is always named `redemptions`: it is the feed's structure, not a column to map.
+    """
     invalid = Document(record, finding=Finding(JSON_INVALID))
     try:
         content = json.loads(

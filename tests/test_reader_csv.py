@@ -3,7 +3,7 @@
 import pytest
 
 from skypoints.readers.csv_reader import split_csv
-from skypoints.readers.records import RawRecord, Row, read_lines
+from skypoints.readers.records import RawRecord, ReadError, Row, read_lines
 from skypoints.rules import RECORD_FIELD_COUNT, Finding
 
 # USA.csv's bytes: every line ends in CRLF, the last one included (DI-20).
@@ -43,7 +43,6 @@ def test_t086_given_quoted_fields_when_split_then_the_quotes_and_commas_are_read
     [
         pytest.param("2,John", id="a-field-missing"),
         pytest.param("2,John,SLV,extra", id="a-field-too-many"),
-        pytest.param('2,"John,SLV', id="an-unclosed-quote"),
         pytest.param("", id="a-blank-line"),
     ],
 )
@@ -57,3 +56,42 @@ def test_t086_given_a_line_that_does_not_fit_the_header_when_split_then_only_it_
         Row(RawRecord(3, line), finding=Finding(RECORD_FIELD_COUNT)),
         Row(RawRecord(4, "3,Mike,GLD"), {"ID": "3", "Name": "Mike", "TierCode": "GLD"}),
     ]
+
+
+@pytest.mark.parametrize(
+    "broken_lines",
+    [
+        pytest.param(['2,"John', 'Jr, MD",SLV'], id="a-quoted-line-break"),
+        pytest.param(['2,"John', "4,Sam,PLT", 'Jr",SLV'], id="a-whole-record-inside-the-quotes"),
+        pytest.param(['2,"John"Jr,SLV'], id="text-after-a-closing-quote"),
+    ],
+)
+def test_t089_given_lines_inside_an_open_quote_when_split_then_none_becomes_a_member(
+    broken_lines: list[str],
+) -> None:
+    lines = ["ID,Name,TierCode", "1,Sam,PLT", *broken_lines, "3,Mike,GLD"]
+
+    rows = split_csv(read_lines("\n".join(lines).encode())).rows
+
+    assert [row.record.raw_record for row in rows] == lines[1:]
+    assert [row.fields.get("ID") for row in rows] == ["1", *[None] * len(broken_lines), "3"]
+    assert all(row.finding == Finding(RECORD_FIELD_COUNT) for row in rows[1:-1])
+
+
+def test_t089_given_a_quote_that_never_closes_when_split_then_the_rest_is_quarantined() -> None:
+    rows = split_csv(read_lines(b'ID,Name\n1,Sam\n2,"John\n3,Mike\n')).rows
+
+    assert [row.finding for row in rows] == [None, *[Finding(RECORD_FIELD_COUNT)] * 2]
+
+
+def test_t011_given_an_empty_csv_when_split_then_there_is_no_header() -> None:
+    assert split_csv(read_lines(b"")).header is None
+
+
+def test_t014_given_a_byte_order_mark_and_padded_names_when_read_then_the_names_are_clean() -> None:
+    assert split_csv(read_lines(b"\xef\xbb\xbfID, Name \r\n")).header == ["ID", "Name"]
+
+
+def test_t091_given_bytes_that_are_not_utf_8_when_read_then_read_error() -> None:
+    with pytest.raises(ReadError, match="not UTF-8 text"):
+        read_lines(b"ID,Name\n1,Jos\xe9\n")

@@ -130,11 +130,32 @@ def test_t087_given_blank_cells_when_split_then_they_are_empty_values_in_their_o
     ]
 
 
+def test_t090_given_cells_without_references_when_read_then_a_blank_one_keeps_its_place() -> None:
+    workbook = build_xlsx("<row><c><v>1</v></c><c/><c><v>44692</v></c></row>")
+
+    assert read_xlsx(workbook).records == [RawRecord(1, '["1","","44692"]')]
+
+
 @pytest.mark.parametrize(
     ("data", "problem"),
     [
         pytest.param(b"ID,Name", "not a readable .xlsx workbook", id="not-a-zip"),
         pytest.param(build_xlsx(HEADER, sheets=2), "the workbook has 2 sheets", id="two-sheets"),
+        pytest.param(
+            build_xlsx('<row r="1"><c r="A1" t="s"><v>99</v></c></row>'),
+            "not a readable .xlsx workbook",
+            id="a-string-that-does-not-exist",
+        ),
+        pytest.param(
+            build_xlsx('<row r="1"><c r="A1" t="e"><v>#N/A</v></c></row>'),
+            "cell A1 holds an error",
+            id="an-error-cell",
+        ),
+        pytest.param(
+            build_xlsx('<row r="1"><c r="A1"><f>B1+30</f></c></row>'),
+            "cell A1 holds a formula with no saved value",
+            id="a-formula-never-calculated",
+        ),
     ],
 )
 def test_t087_given_a_file_that_is_not_a_one_sheet_workbook_when_read_then_read_error(

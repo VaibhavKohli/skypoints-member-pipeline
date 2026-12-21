@@ -5,7 +5,7 @@ import json
 import pytest
 
 from skypoints.readers.json_reader import parse_document, read_json
-from skypoints.readers.records import RawRecord
+from skypoints.readers.records import RawRecord, ReadError
 from skypoints.rules import JSON_INVALID, Finding
 from support import SOURCES
 
@@ -61,6 +61,11 @@ def test_t023_given_an_unusable_document_when_read_then_only_it_is_invalid(line:
 
     assert [document.record.raw_record for document in documents] == [BRIEF, line, OTHER]
     assert [document.finding for document in documents] == [None, Finding(JSON_INVALID), None]
+
+
+def test_t091_given_bytes_that_are_not_utf_8_when_read_then_read_error() -> None:
+    with pytest.raises(ReadError, match="not UTF-8 text"):
+        read_json(b'{"partner": "Jos\xe9"}')
 
 
 def test_t023_given_an_array_cut_off_in_transit_when_read_then_no_document_is_lost() -> None:

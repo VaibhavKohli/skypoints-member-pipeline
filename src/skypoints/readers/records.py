@@ -43,9 +43,17 @@ class Table:
     rows: Sequence[Row]
 
 
+def decode_text(data: bytes) -> str:
+    """Decode a text file, dropping a byte-order mark. Raises ReadError if it isn't UTF-8."""
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError as error:  # another encoding: a guess could change names silently
+        raise ReadError(f"not UTF-8 text: {error}") from error
+
+
 def read_lines(data: bytes) -> list[RawRecord]:
     """Split a text file into its lines, blank ones included, so that nothing goes missing."""
-    lines = data.decode("utf-8-sig").split("\n")  # not splitlines(), which splits on more
+    lines = decode_text(data).split("\n")  # not splitlines(), which splits on more
     if lines[-1] == "":
         lines.pop()  # what follows the last line's terminator isn't a line
     return [

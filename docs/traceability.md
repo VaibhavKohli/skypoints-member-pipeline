@@ -55,14 +55,14 @@ Each deliverable and each data issue mapped to its design, its planned files and
 | DI-11 | State kept as received; length 5 at most | DQ-15 | T-047 |
 | DI-12 | Flattened; strict dates; duplicates and status checked | DQ-14, DQ-18, DQ-19, DQ-20 | T-022, T-023, T-067, T-068, T-070, T-071 |
 | DI-13 | The demo loads the brief's flat file; orphans warn | DQ-21 | T-072, T-073, T-076 |
-| DI-14 | Source configs; header checks | DQ-01, DQ-02, DQ-03 | T-002, T-003, T-082, T-088, T-010 to T-013 |
+| DI-14 | Source configs; header checks | DQ-01, DQ-02, DQ-03 | T-002, T-003, T-082, T-088, T-092, T-010 to T-013 |
 | DI-15 | The country of a per-country file comes from its config | DQ-12, DQ-13 | T-035 |
 | DI-16 | Configs list the columns each source provides; a missing DOB warns | DQ-02, DQ-07 | T-012, T-041 |
 | DI-17 | Source-scoped keys (ADR-0001) | DQ-16, DQ-17 | T-035, T-048, T-056 |
 | DI-18 | Two Mikes, two keys, two tables (ADR-0001) | DQ-16, DQ-27 | T-049, T-060, T-076 |
 | DI-19 | Extraction time from the control file; latest-record-wins ordering (ADR-0001) | decision; DQ-24, DQ-25 | T-027, T-053 to T-055, T-083 |
-| DI-20 | The CSV reader handles CRLF | decision | T-014 |
-| DI-21 | The xlsx reader keeps raw serials; serial-or-ISO parsing; one canonical raw form per row | DQ-09 | T-007, T-016, T-018, T-019 |
+| DI-20 | The CSV reader handles CRLF | decision | T-014, T-089, T-091 |
+| DI-21 | The xlsx reader keeps raw serials; serial-or-ISO parsing; one canonical raw form per row | DQ-09 | T-007, T-016, T-018, T-019, T-087, T-090 |
 | DI-22 | Strict parse, no guessing | DQ-09 | T-007, T-043 |
 | DI-23 | The `NULL` token becomes NULL; a missing DOB warns | DQ-06, DQ-07 | T-008, T-036, T-041 |
 | DI-24 | Integral numbers become integer text | decision | T-017 |
@@ -83,10 +83,10 @@ src/skypoints/
   control.py                        control files (DQ-25)
   header.py                         header checks (DQ-01 to DQ-03)
   readers/                          records.py, csv_reader.py, xlsx_reader.py, flat_reader.py,
-                                    json_reader.py
+                                    json_reader.py (DQ-04, DQ-18)
   parse.py                          dates, null tokens, IDs (DQ-06, DQ-09, DQ-10)
   landing.py                        raw records and audit columns
-  candidates.py                     typing into candidates (DQ-04, DQ-18, DQ-19)
+  candidates.py                     typing into candidates (DQ-19)
   db.py                             DuckDB, DDL translation, run_context, running SQL files
   pipeline.py                       one delivery, end to end (design §4)
   runlog.py                         run log, file registry (DQ-26)

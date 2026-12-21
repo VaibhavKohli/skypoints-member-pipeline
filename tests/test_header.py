@@ -54,8 +54,11 @@ def test_t012_given_the_briefs_header_without_post_code_when_checked_then_one_wa
     assert findings[0].reason.action is Action.WARN
 
 
-def test_t013_given_an_extra_column_when_checked_then_one_warning_and_order_is_ignored() -> None:
+def test_t013_given_an_extra_column_when_checked_then_one_warning() -> None:
     assert check_header(SOURCES["IND"], [*IND_HEADER, "Email"]) == [
         Finding(SCHEMA_UNEXPECTED_COLUMN, None, "Email")
     ]
+
+
+def test_t013_given_the_columns_in_another_order_when_checked_then_no_warning() -> None:
     assert check_header(SOURCES["IND"], IND_HEADER[::-1]) == []

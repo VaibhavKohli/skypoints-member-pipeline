@@ -6,6 +6,7 @@ A library such as openpyxl would turn date cells into datetimes and hide what is
 import json
 import re
 import zipfile
+import zlib
 from collections.abc import Iterator, Sequence
 from decimal import Decimal, InvalidOperation
 from io import BytesIO
@@ -16,6 +17,7 @@ from xml.etree.ElementTree import Element
 from skypoints.readers.records import RawFile, RawRecord, ReadError, Table, map_fields
 
 MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+UNREADABLE = (zipfile.BadZipFile, zlib.error, KeyError, IndexError, ValueError)
 RELATIONSHIP_ID = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
 
 
@@ -29,13 +31,13 @@ def read_xlsx(data: bytes) -> RawFile:
         with zipfile.ZipFile(BytesIO(data)) as archive:
             workbook = ElementTree.fromstring(archive.read("xl/workbook.xml"))
             sheet = ElementTree.fromstring(archive.read(_find_sheet(archive, workbook)))
-            shared = _read_shared_strings(archive)
-    except (zipfile.BadZipFile, KeyError, ElementTree.ParseError) as error:
+            rows = list(_rows(sheet, _read_shared_strings(archive)))
+    except (*UNREADABLE, ElementTree.ParseError) as error:
         raise ReadError(f"not a readable .xlsx workbook: {error}") from error
 
     properties = workbook.find(f"{MAIN}workbookPr")
     date1904 = properties is not None and properties.get("date1904") in {"1", "true"}
-    records = [RawRecord(number, write_raw_form(cells)) for number, cells in _rows(sheet, shared)]
+    records = [RawRecord(number, write_raw_form(cells)) for number, cells in rows]
     return RawFile(records, date1904)
 
 
@@ -88,9 +90,10 @@ def _rows(sheet: Element, shared: Sequence[str]) -> Iterator[tuple[int, list[str
     for row in sheet.iterfind(f"{MAIN}sheetData/{MAIN}row"):
         number = int(row.get("r", number + 1))
         cells: list[str] = []
+        column = -1
         for cell in row.findall(f"{MAIN}c"):
+            column = _column_index(cell.get("r"), default=column + 1)
             text = _cell_text(cell, shared)
-            column = _column_index(cell.get("r"), default=len(cells))
             if text:
                 cells += [""] * (column - len(cells))
                 cells.append(text)
@@ -109,8 +112,16 @@ def _column_index(reference: str | None, default: int) -> int:
 
 
 def _cell_text(cell: Element, shared: Sequence[str]) -> str:
-    """Return a cell's stored text: a date stays its serial, and an integral number an integer."""
+    """Return a cell's stored text: a date stays its serial, and an integral number an integer.
+
+    Raises ReadError for an Excel error, or a formula nobody calculated. As text, #N/A would pass
+    for a name, and a missing result for a value the source never sent.
+    """
     cell_type = cell.get("t", "n")
+    if cell_type == "e":
+        raise ReadError(f"cell {cell.get('r')} holds an error: {cell.findtext(f'{MAIN}v')}")
+    if cell.find(f"{MAIN}f") is not None and cell.find(f"{MAIN}v") is None:
+        raise ReadError(f"cell {cell.get('r')} holds a formula with no saved value")
     if cell_type == "inlineStr":
         inline = cell.find(f"{MAIN}is")
         return "" if inline is None else _text(inline)

@@ -168,6 +168,15 @@ Files: `src/skypoints/readers/json_reader.py`, `tests/test_reader_json.py`.
 - [x] **T-088** (added while building) Given a source config with no column for a mandatory field, when
   loaded, then a `ConfigError` names the field. The JSON reader looks its fields up by config.
 
+Added by the section review:
+- [x] **T-089** Given a quoted CSV field that runs on over more lines, when split, then every one of
+  those lines is quarantined (DQ-04). Read on its own, a line inside the quotes could pass for a
+  member.
+- [x] **T-090** Given xlsx cells without references, when read, then a blank one keeps its place.
+- [x] **T-091** Given a text file that isn't UTF-8, when read, then an error says so.
+- [x] **T-092** Given a source config that is not valid TOML, has no country, or doesn't mark a
+  mandatory field as such, when loaded, then a `ConfigError` says why.
+
 ## 3. Landing
 
 ### C10 · MVP · `chore(demo): add the demo deliveries and their control files (T-024)`
