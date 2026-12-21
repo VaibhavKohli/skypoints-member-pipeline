@@ -251,6 +251,13 @@ Files: `src/skypoints/control.py` (reads `control.json`; C11 would add its check
   The run also stops for a file that is missing or unreadable, a control file that lists a path
   twice (its records would be staged twice), and a source that belongs to the other feed.
 
+Added by the section review:
+- [x] **T-093** Given a control file with a value of the wrong kind (a row count as text, no source, a
+  path that isn't plain and relative), when read, then the run stops. Nothing is converted.
+- [x] **T-094** Given a skipped file, then it has no findings to count again. Given a run that hasn't
+  committed, then it counts as `REJECTED`. Given a corrected control file for a file that a rejected
+  run landed, when typed, then the corrected extraction time is used, not landing's.
+
 ## 4. Staging with Age and Stale_Member
 
 ### C14 · EXTRA · `test(sql): lint shared SQL for engine-specific syntax and DDL in transactions (T-033, T-034)`

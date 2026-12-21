@@ -23,7 +23,8 @@ def test_t028_given_the_snowflake_ddl_when_created_twice_then_every_table_has_it
 
     create_tables(con)
     con.execute(
-        "INSERT INTO control.run_context VALUES ('R0001', 'members', 'd', '2022-09-13', now())"
+        "INSERT INTO control.run_context"
+        " VALUES ('R0001', 'members', 'd1', '2022-09-13', '2022-09-14 06:00')"
     )
     create_tables(con)
 

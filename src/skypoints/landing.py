@@ -106,6 +106,7 @@ def _read_inbox_file(
 
     if loaded_sha256 is not None:
         status = FileStatus.SKIPPED
+        findings = []  # the run that loaded the file counted them
     elif any(finding.reason.action is Action.REJECT for finding in findings):
         status = FileStatus.REJECTED
     else:
@@ -116,13 +117,17 @@ def _read_inbox_file(
 def _read_records(
     delivered: DeliveredFile, data: bytes, source: SourceConfig | None
 ) -> tuple[RawFile, int, list[Finding]]:
-    """Read a file's records. Returns them, how many hold data, and the header findings."""
-    if source is None:  # without a config there is no format to read it in
-        return RawFile([]), 0, check_header(None, None)
+    """Read a file's records. Returns them, how many hold data, and the header findings.
+
+    A file from an unknown source is rejected, but its lines still land. There is no config to tell
+    a header from data, so every line counts.
+    """
     try:
-        raw = read_file(data, source.format)
+        raw = read_file(data, FileFormat.CSV if source is None else source.format)
     except ReadError as error:
         raise DeliveryError(f"{delivered.path}: {error}") from error
+    if source is None:
+        return raw, len(raw.records), check_header(None, None)
     if source.format is FileFormat.JSON:  # documents have no header
         return raw, len(raw.records), []
     table = split_records(raw.records, source.format)

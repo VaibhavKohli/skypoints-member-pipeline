@@ -31,8 +31,14 @@ Every rule records each result in `dq.dq_result`. Every run writes one row per r
 
 **Designed, not built:** DQ-17, DQ-24, DQ-25 and DQ-26 (backlog C23 and C11, both EXTRA). The DQ
 summary leaves them out, because a 0 would claim a check that never ran. Instead of DQ-25 and DQ-26,
-the run stops with an error if an extraction time has no offset, or if a loaded path arrives with
-different content (T-083, T-084).
+these guards stop the run with an error that names the file, before anything lands (T-083, T-084,
+T-093):
+- an extraction time with no offset, or a control file that is unreadable or has a value of the wrong
+  kind;
+- a loaded path that arrives with different content;
+- a listed file that is missing, or can't be read as its format;
+- a path listed twice, or spelled in a way that could count one file twice;
+- a source that belongs to the other feed.
 
 ## Rules
 

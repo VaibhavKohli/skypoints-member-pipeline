@@ -90,6 +90,52 @@ def test_t030_given_a_loaded_file_when_the_delivery_runs_again_then_it_is_skippe
     ]
 
 
+def test_t094_given_a_skipped_file_when_read_then_it_has_no_findings_to_count_again(
+    tmp_path: Path,
+) -> None:
+    con = new_database()
+    no_flight_date = "ID,Name,TierCode,EnrollmentDate\n1,Sam,PLT,6152022\n"
+    control = write_delivery(tmp_path, "d1", {"USA.csv": ("USA", no_flight_date)})
+    run, files = land_delivery(con, control, SOURCES, RUN_TS, tmp_path)
+    finish_run(con, run, RunStatus.SUCCEEDED)
+    assert [finding.reason.rule_id for finding in files[0].findings] == ["DQ-02"]
+
+    _, files = land_delivery(con, control, SOURCES, RUN_TS, tmp_path)
+
+    assert files[0].findings == []
+
+
+def test_t094_given_two_deliveries_when_landed_then_the_context_holds_the_current_run(
+    tmp_path: Path,
+) -> None:
+    con = new_database()
+    land(con, write_delivery(tmp_path, "d1", {"USA.csv": ("USA", USA)}), tmp_path)
+    second = write_delivery(tmp_path, "d2", {}, business_date="2022-09-14")
+
+    land_delivery(con, second, SOURCES, RUN_TS, tmp_path)
+
+    assert con.execute("SELECT * FROM control.run_context").fetchall() == [
+        ("R0002", "members", "d2", date(2022, 9, 14), datetime(2022, 9, 14, 6, 0))
+    ]
+    # Until a run commits it counts as rejected, so a crash is never taken for a success.
+    assert con.execute(
+        "SELECT run_id, control_file, status FROM control.run_log ORDER BY run_id"
+    ).fetchall() == [("R0001", "d1.json", "SUCCEEDED"), ("R0002", "d2.json", "REJECTED")]
+
+
+def test_t094_given_an_error_while_landing_when_it_stops_then_the_transaction_leaves_nothing(
+    tmp_path: Path,
+) -> None:
+    con = new_database()
+    con.execute("DROP TABLE landing.member_record")
+    control = write_delivery(tmp_path, "d1", {"USA.csv": ("USA", USA)})
+
+    with pytest.raises(duckdb.CatalogException):
+        land(con, control, tmp_path)
+
+    assert con.execute("SELECT COUNT(*) FROM control.run_log").fetchone() == (0,)
+
+
 def test_t032_given_a_file_landed_by_a_rejected_run_when_it_lands_again_then_no_row_is_added(
     tmp_path: Path,
 ) -> None:
@@ -113,7 +159,10 @@ def test_t032_given_a_rejected_file_when_landed_then_its_records_land_and_the_re
 
     assert land(con, control, tmp_path) == [FileStatus.REJECTED] * 3
 
-    assert count_records(con) == 2
+    # UK.csv has no config to read it by, so it lands as plain lines. IND.csv is empty.
+    assert con.execute(
+        "SELECT source_file, COUNT(*) FROM landing.member_record GROUP BY source_file ORDER BY 1"
+    ).fetchall() == [("UK.csv", 2), ("USA.csv", 2)]
     assert con.execute(
         "SELECT path, reason_code FROM control.run_file ORDER BY path"
     ).fetchall() == [
@@ -148,6 +197,19 @@ def test_t084_given_a_rejected_path_with_new_content_when_run_then_it_loads(
     fixed = write_delivery(tmp_path, "d1", {"USA.csv": ("USA", USA)})
 
     assert land(con, fixed, tmp_path) == [FileStatus.LOADED]
+
+
+def test_t084_given_a_listed_file_that_is_missing_when_run_then_an_error_names_it(
+    tmp_path: Path,
+) -> None:
+    con = new_database()
+    control = write_delivery(tmp_path, "d1", {"USA.csv": ("USA", USA), "IND.csv": ("IND", "")})
+    (tmp_path / "IND.csv").unlink()
+
+    with pytest.raises(DeliveryError, match=r"^IND\.csv: can't be read"):
+        land(con, control, tmp_path)
+
+    assert count_records(con) == 0
 
 
 @pytest.mark.parametrize(

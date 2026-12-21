@@ -7,7 +7,7 @@ import json
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from enum import StrEnum
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 
@@ -43,7 +43,7 @@ def read_control(path: Path) -> Delivery:
     try:
         content = json.loads(path.read_text(encoding="utf-8"))
         delivery = Delivery(
-            delivery_id=content["delivery_id"],
+            delivery_id=_read_text(content, "delivery_id"),
             feed=Feed(content["feed"]),
             business_date=date.fromisoformat(content["business_date"]),
             files=tuple(_read_entry(entry) for entry in content["files"]),
@@ -66,9 +66,28 @@ def to_utc(moment: datetime) -> datetime:
 
 
 def _read_entry(entry: dict[str, Any]) -> DeliveredFile:
-    path = entry["path"]
+    path = _read_text(entry, "path")
+    if (
+        "\\" in path
+        or ":" in path
+        or ".." in path
+        or PurePosixPath("/", path).as_posix()[1:] != path
+    ):
+        # Two spellings of one path would count as two files, and load the same records twice.
+        raise ValueError(f"path {path!r} is not a plain path relative to the inbox root")
+    rows = entry["rows"]
+    if not isinstance(rows, int) or rows < 0:
+        raise ValueError(f"rows {rows!r} is not a row count")
     try:
         extracted_at = to_utc(datetime.fromisoformat(entry["extracted_at"]))
     except ValueError as error:  # a guessed zone could pick the wrong latest record (ADR-0001)
         raise DeliveryError(f"{path}: unusable extracted_at: {error}") from error
-    return DeliveredFile(path, entry["source"], extracted_at, entry["rows"])
+    return DeliveredFile(path, _read_text(entry, "source"), extracted_at, rows)
+
+
+def _read_text(entry: dict[str, Any], key: str) -> str:
+    """Read a value that must be text. Nothing is converted silently."""
+    value = entry[key]
+    if not isinstance(value, str) or not value:
+        raise ValueError(f"{key} {value!r} is not text")
+    return value

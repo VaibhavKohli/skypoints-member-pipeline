@@ -1,6 +1,7 @@
 """Typing: landing records to member candidates, with the parse rules' results."""
 
-from datetime import date
+from datetime import date, datetime
+from pathlib import Path
 
 import duckdb
 import pytest
@@ -10,7 +11,7 @@ from skypoints.config import ROOT, ConfigError, FileFormat, KeyScope, SourceConf
 from skypoints.landing import land_delivery
 from skypoints.readers.records import RawRecord, Row
 from skypoints.rules import NULL_TOKEN, RECORD_FIELD_COUNT, Finding
-from support import RUN_TS, SOURCES, new_database
+from support import RUN_TS, SOURCES, new_database, write_delivery
 
 DELIVERY_1 = ROOT / "data" / "demo" / "members_20220913" / "control.json"
 
@@ -158,3 +159,24 @@ def test_t035_given_a_source_id_that_makes_keys_ambiguous_when_the_key_is_built_
 ) -> None:
     with pytest.raises(ConfigError, match=source_id):
         build_member_key(make_source(source_id, KeyScope.SOURCE), "1")
+
+
+def test_t094_given_a_corrected_control_file_when_typed_then_its_values_win_over_landings(
+    tmp_path: Path,
+) -> None:
+    con = new_database()
+    usa = {"USA.csv": ("USA", "ID,Name,TierCode,EnrollmentDate,FlightDate\n1,Sam,,6152022,\n")}
+    first = write_delivery(tmp_path, "d1", usa, extracted_at="2022-09-13T01:00:00Z")
+    land_delivery(con, first, SOURCES, RUN_TS, tmp_path)  # never finished, so it counts as rejected
+    second = write_delivery(tmp_path, "d1", usa, extracted_at="2022-09-13T18:00:00Z")
+
+    run, files = land_delivery(con, second, SOURCES, RUN_TS, tmp_path)
+    load_member_candidates(con, run, files[0])
+
+    # Landing is never updated, so it keeps the first attempt's time. Latest record wins must not.
+    assert con.execute("SELECT DISTINCT extracted_at FROM landing.member_record").fetchall() == [
+        (datetime(2022, 9, 13, 1, 0),)
+    ]
+    assert con.execute("SELECT extracted_at FROM staging.member_candidate").fetchall() == [
+        (datetime(2022, 9, 13, 18, 0),)
+    ]
