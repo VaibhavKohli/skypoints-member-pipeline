@@ -5,7 +5,9 @@
 -- Runs in:     prepare (DDL, so never inside a run's transactions)
 -- Inputs:      ref.country
 -- Outputs:     core.table_<country>
--- VERIFY: not run on Snowflake yet. Run it twice: the second run must change nothing.
+-- Rendered as sql/51, it ran on a Snowflake trial account, 2026-12-21: twice, and the second run
+-- duplicated nothing.
+-- VERIFY: run sql/51 again once the tables hold members. Every row must still be there.
 
 CREATE OR ALTER TABLE core.{{table_name}} (
     member_key VARCHAR(39) NOT NULL,

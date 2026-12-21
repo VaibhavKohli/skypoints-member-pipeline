@@ -6,7 +6,8 @@
 -- Runs in:     prepare (DDL, so never inside a run's transactions)
 -- Inputs:      seeds/country.csv
 -- Outputs:     core.table_<country>
--- VERIFY: not run on Snowflake yet. Run it twice: the second run must change nothing.
+-- Ran on a Snowflake trial account, 2026-12-21: twice, and the second run duplicated nothing.
+-- VERIFY: run it again once the tables hold members. Every row must still be there.
 
 CREATE OR ALTER TABLE core.table_australia (
     member_key VARCHAR(39) NOT NULL,

@@ -11,7 +11,9 @@
 -- - Stale_Member: more than 90 days since the last flight (A9). NULL when the date is missing.
 -- - sql/40 derives both again at the feed's business date, by the same rules. The case tables in
 --   tests/cases/ (age.csv, stale.csv) run against both files, which keeps them in step.
--- VERIFY: on the trial account, SELECT '2022-09-13'::DATE - '2022-06-15'::DATE gives the number 90.
+-- Ran on a Snowflake trial account, 2026-12-21: inside one transaction, with no input data. On its
+-- own, '2022-09-14'::DATE - '2022-06-15'::DATE gave 91, the day arithmetic used here and in sql/40.
+-- VERIFY: its results on real data, and EXECUTE IMMEDIATE FROM a stage (V-08).
 
 DELETE FROM dq.quarantine
 WHERE run_id = (SELECT run_id FROM control.run_context);

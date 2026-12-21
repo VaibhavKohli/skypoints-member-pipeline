@@ -926,21 +926,24 @@ scheduled SQL over `control.run_log` would alert through Azure Monitor:
 
 ## 24. VERIFY items
 
+The owner ran the first checks by hand on a Snowflake trial account on 2026-12-21, and the items they
+cleared carry that date. No file has been loaded there yet, so results on real data are still unchecked.
+
 | ID | What to confirm | How |
 |---|---|---|
-| V-01 | DuckDB 2.0.1, the pinned version, runs `MERGE INTO` with `WHEN MATCHED AND ... THEN UPDATE` and `WHEN NOT MATCHED THEN INSERT` | the first MERGE test (T-054). If it fails, use DELETE + INSERT in one transaction. |
+| V-01 | DuckDB 2.0.1, the pinned version, runs `MERGE INTO` with `WHEN MATCHED AND ... THEN UPDATE` and `WHEN NOT MATCHED THEN INSERT` | the first MERGE test (T-054). If it fails, use DELETE + INSERT in one transaction. **Cleared** on DuckDB: it passes. |
 | V-02 | Raw lines loaded from a CRLF file keep no trailing `\r` | `SELECT COUNT(*) FROM landing.member_record WHERE CONTAINS(raw_record, CHR(13))` returns 0 |
 | V-03 | With a one-column, no-delimiter file format, `METADATA$FILE_ROW_NUMBER` is the physical line number (header = 1) | load USA.csv and compare with its line numbers |
-| V-04 | `TRY_TO_DATE('6/15/2022', 'MM/DD/YYYY')` gives 2022-06-15, and `TRY_TO_DATE('2021-13-13', 'YYYY-MM-DD')` gives NULL | `sql/95_check_cases.sql` |
-| V-05 | `DATEDIFF('year', '2020-12-31'::DATE, '2021-01-01'::DATE)` is 1, which is why Age doesn't use it | run it (from `requirements.md` §6) |
-| V-06 | `SELECT LENGTH('a'::CHAR(5))` is 1: CHAR isn't padded | run it (DI-09) |
+| V-04 | `TRY_TO_DATE('6/15/2022', 'MM/DD/YYYY')` gives 2022-06-15, and `TRY_TO_DATE('2021-13-13', 'YYYY-MM-DD')` gives NULL | `sql/95_check_cases.sql`. **Cleared 2026-12-21:** run by hand, both gave these results. |
+| V-05 | `DATEDIFF('year', '2020-12-31'::DATE, '2021-01-01'::DATE)` is 1, which is why Age doesn't use it | run it (from `requirements.md` §6). **Cleared 2026-12-21:** it gave 1. |
+| V-06 | `SELECT LENGTH('a'::CHAR(5))` is 1: CHAR isn't padded | run it (DI-09). **Cleared 2026-12-21:** it gave 1. |
 | V-07 | A stage's directory table gives `SIZE` and `MD5`, not SHA-256 | `SELECT * FROM DIRECTORY(@stage)` |
-| V-08 | `EXECUTE IMMEDIATE FROM @stage/<file>.sql` runs a shared file unchanged, including inside an explicit transaction (as `sql/95` does) | run `sql/30_member_dq.sql` that way on the trial, once on its own and once inside `BEGIN TRANSACTION ... ROLLBACK` |
-| V-09 | `SYSDATE()` is `TIMESTAMP_NTZ` in UTC; `CURRENT_TIMESTAMP()` is `TIMESTAMP_LTZ` in the session's zone | `SELECT SYSDATE(), CURRENT_TIMESTAMP(), SYSTEM$TYPEOF(SYSDATE())` |
-| V-10 | A rollback of transaction 2 leaves every table unchanged on Snowflake, because its files hold no DDL (§4) | on the trial: snapshot the tables, `BEGIN TRANSACTION`, run the transaction-2 files, force a rollback, then compare every table with the snapshot |
-| V-11 | A correlated `DELETE ... WHERE NOT EXISTS (...)` and a scalar subquery in `UPDATE ... SET` run on Snowflake | the country refresh and the recompute, on the trial |
+| V-08 | `EXECUTE IMMEDIATE FROM @stage/<file>.sql` runs a shared file unchanged, including inside an explicit transaction (as `sql/95` does) | run `sql/30_member_dq.sql` that way on the trial, once on its own and once inside `BEGIN TRANSACTION ... ROLLBACK`. Still open: on 2026-12-21 the files were pasted, not run from a stage. |
+| V-09 | `SYSDATE()` is `TIMESTAMP_NTZ` in UTC; `CURRENT_TIMESTAMP()` is `TIMESTAMP_LTZ` in the session's zone | `SELECT SYSDATE(), CURRENT_TIMESTAMP(), SYSTEM$TYPEOF(SYSDATE())`. **Cleared in part, 2026-12-21:** `SYSDATE()` is `TIMESTAMP_NTZ(9)`. That it is UTC rests on Snowflake's documentation. No result is recorded for `CURRENT_TIMESTAMP()`, which no built file uses. |
+| V-10 | A rollback of transaction 2 leaves every table unchanged on Snowflake, because its files hold no DDL (§4) | on the trial: snapshot the tables, `BEGIN TRANSACTION`, run the transaction-2 files, force a rollback, then compare every table with the snapshot. **Cleared 2026-12-21,** with no input data: the built files ran in one transaction, and `CURRENT_TRANSACTION()` showed it still open after the last one. After `ROLLBACK`, `control.feed_state` and `dq.dq_summary`, which they had written to, were empty again. So the files hold no DDL. |
+| V-11 | A correlated `DELETE ... WHERE NOT EXISTS (...)` and a scalar subquery in `UPDATE ... SET` run on Snowflake | the country refresh and the recompute, on the trial. **Cleared 2026-12-21,** on empty tables, for what was built instead (`traceability.md`): a `DELETE ... NOT IN` and a MERGE both ran. |
 | V-12 | Replacing a stage that a pipe reads gives `STOPPED_STAGE_DROPPED` | from `.claude/rules/sql.md` |
-| V-13 | Snowflake sorts NULLs first on `DESC` by default, which is why every key states its NULL ordering | `SELECT x FROM (VALUES (1), (NULL)) AS t(x) ORDER BY x DESC` |
+| V-13 | Snowflake sorts NULLs first on `DESC` by default, which is why every key states its NULL ordering | `SELECT x FROM (VALUES (1), (NULL)) AS t(x) ORDER BY x DESC`. **Cleared 2026-12-21:** the NULL came first. |
 | V-14 | `TRY_PARSE_JSON` works inside a COPY transformation; if not, `raw_json` is computed in typing | load the redemption file on the trial |
 | V-15 | `SPLIT('\|D\|Elena', '\|')` gives an empty first element, `ARRAY_POSITION` finds a header name, and `PARSE_JSON` reads an xlsx row's canonical raw form as an array | run them |
 | V-16 | After the trial run, `sql/95_check_cases.sql` and `sql/96_check_golden.sql` return zero rows | `sql/99_trial_runbook.sql` |

@@ -9,7 +9,8 @@
 -- - Primary keys document each table's grain. Snowflake doesn't enforce them, and DuckDB doesn't
 --   get them, so DQ rules and tests check uniqueness instead. NOT NULL is enforced by both.
 -- - Timestamps are TIMESTAMP_NTZ in UTC (docs/design.md section 20).
--- VERIFY: run this file twice on the trial account. The second run must change nothing.
+-- Ran on a Snowflake trial account, 2026-12-21: twice, and the second run duplicated nothing.
+-- VERIFY: run it again once the tables hold data. Every row must still be there.
 
 -- ---------------------------------------------------------------------------------------------
 -- Control: the current run's parameters, and the run log (docs/design.md section 13)

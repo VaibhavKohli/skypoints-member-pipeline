@@ -4,7 +4,8 @@
 -- Runs in:     prepare (a view is DDL, so never inside a run's transactions)
 -- Inputs:      core.redemption, core.member_current, ref.country
 -- Outputs:     core.v_redemption_member
--- VERIFY: not run on Snowflake yet. Run it twice: the second run must change nothing.
+-- Ran on a Snowflake trial account, 2026-12-21: twice, and the second run duplicated nothing.
+-- VERIFY: what the view returns for real data.
 --
 -- The feed's one key is member_id. It names no source, so it can only match a member whose ID is
 -- global (ADR-0001). A redemption counts toward the member's current country: after a move, all of

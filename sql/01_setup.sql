@@ -4,7 +4,7 @@
 -- Runs in:     setup, once
 -- Inputs:      a role that can create a database
 -- Outputs:     the skypoints database, with one schema per layer
--- VERIFY: not run on Snowflake yet. Run it twice: the second run must change nothing.
+-- Ran on a Snowflake trial account, 2026-12-21: twice, and the second run duplicated nothing.
 --
 -- Locally, src/skypoints/db.py creates the same schemas in DuckDB.
 

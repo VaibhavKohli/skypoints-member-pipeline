@@ -14,7 +14,8 @@
 -- - Only changed rows are written.
 -- - Age and Stale_Member follow the rules explained in sql/31. tests/cases/age.csv and stale.csv
 --   run against both files.
--- VERIFY: not run on Snowflake yet. Run it on the trial account, inside a transaction (V-08).
+-- Ran on a Snowflake trial account, 2026-12-21: inside one transaction, with no input data.
+-- VERIFY: its results on real data, and EXECUTE IMMEDIATE FROM a stage (V-08).
 
 -- The feed's business date never moves back, so a late delivery leaves it alone.
 MERGE INTO control.feed_state AS target

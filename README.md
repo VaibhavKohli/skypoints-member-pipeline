@@ -7,9 +7,10 @@ flattens a JSON feed of mileage redemptions and joins it to the members.
 It runs locally on DuckDB with no credentials. The business rules are Snowflake SQL files that DuckDB
 runs unchanged.
 
-> **Not run on Snowflake yet.** The shared SQL is tested on DuckDB. The Snowflake-only files (`sql/01`,
-> `10`, `11` and `21`) are written, but nothing here has run on an account.
-> [What to verify](#open-verify-items) lists the checks.
+> **On Snowflake, this has run only without input data.** The shared SQL is tested on DuckDB. Every SQL
+> file except `sql/11` has also run on a Snowflake trial account. `sql/11` loads the files, so no result
+> on real data has been checked there. [Open VERIFY items](#open-verify-items) lists what is open and what
+> is cleared.
 
 ## Run it
 
@@ -223,28 +224,41 @@ Where the build differs from the approved design, and why, is in
 ## Open VERIFY items
 
 DuckDB can't prove these. The checks to run on a Snowflake account are in
-[`docs/design.md`](docs/design.md) §24, and in the `VERIFY` notes at the top of each SQL file.
+[`docs/design.md`](docs/design.md) §24, and in the `VERIFY` notes at the top of the SQL files.
 
 | Item | What to confirm |
 |---|---|
+| `sql/21` to `81` | The results on real data. No file has been loaded on Snowflake yet. |
 | V-02, V-03 | Raw lines from a CRLF file keep no `\r`, and row numbers are physical line numbers |
-| V-04, V-05, V-06 | Strict date parsing gives NULL for a bad date; `DATEDIFF('year')` counts boundaries; `CHAR` isn't padded |
 | V-07 | A stage's directory table gives MD5, not SHA-256 |
-| V-08 | `EXECUTE IMMEDIATE FROM` runs a shared file unchanged, inside a transaction too |
-| V-09 | `SYSDATE()` is UTC |
-| V-10 | A rollback leaves every table unchanged, because the transaction's files hold no DDL |
-| V-11 | The country refresh runs: its `DELETE ... NOT IN`, and a MERGE that also reads its target |
+| V-08 | `EXECUTE IMMEDIATE FROM` a stage runs a shared file unchanged, inside a transaction too. So far, the files have only been pasted. |
 | V-12 | Replacing a stage that a pipe reads stops the pipe |
-| V-13 | Snowflake sorts NULLs first on `DESC`, which is why every sort key states its NULL order |
 | V-14 | COPY accepts the two SQL functions that wrap `SHA2` and `TRY_PARSE_JSON`, and session variables in its `SELECT` and `FILES` |
 | V-15, V-16 | For the parts not built: splitting member lines, and the parity checks |
 | V-17 | MERGE's result row can feed the row counts |
-| `sql/31`, `sql/40` | A DATE minus a DATE is a number of days. Stale_Member depends on it. |
-| `sql/01` to `03`, `50`, `51`, `70` | Running each file twice changes nothing |
+| `sql/02`, `sql/51` | Running them again keeps the rows of a table that holds data |
 | `sql/11` | Names in the scripting block, a blank line, and staging a file twice |
 | `sql/21` | What `PARSE_JSON`, `IS_INTEGER` and `FLATTEN` do with odd input, such as `12000.0`, `NaN` or a stray comma |
 
 V-01 is cleared: DuckDB 2.0.1 runs `MERGE` as Snowflake SQL writes it.
+
+### Cleared on a Snowflake trial account, 2026-12-21
+
+- **V-04:** `TRY_TO_DATE('6/15/2022', 'MM/DD/YYYY')` gave 2022-06-15, and
+  `TRY_TO_DATE('2021-13-13', 'YYYY-MM-DD')` gave NULL.
+- **V-05:** `DATEDIFF('year', ...)` from 2020-12-31 to 2021-01-01 gave 1: it counts boundaries.
+- **V-06:** `LENGTH('a'::CHAR(5))` gave 1: `CHAR` isn't padded.
+- **V-09, in part:** `SYSDATE()` is a `TIMESTAMP_NTZ`. That it is UTC rests on Snowflake's documentation.
+- **V-10:** with no input data, `sql/21`, `30`, `31`, `40`, `56`, `60`, `80` and `81` ran in one
+  transaction. It was still open after the last file, and after a rollback `control.feed_state` and
+  `dq.dq_summary` were empty again. So these files hold no DDL.
+- **V-11:** on empty tables, the country refresh ran, with its `DELETE ... NOT IN`. So did the two MERGEs
+  that also read their target (`sql/40`, `sql/60`).
+- **V-13:** `ORDER BY x DESC` put NULL first, which is why every sort key states its NULL order.
+- **`sql/31`, `sql/40`:** `'2022-09-14'::DATE - '2022-06-15'::DATE` gave 91, a number of days.
+  Stale_Member depends on it.
+- **`sql/01`, `02`, `03`, `51`, `70`:** each ran twice, and the second run duplicated nothing. `sql/10`
+  also ran twice.
 
 ## The AI workspace
 
@@ -265,7 +279,8 @@ what was rejected, and the mistakes.
 
 ## What's next
 
-1. Run the DDL and the shared SQL on a Snowflake trial account, and clear the VERIFY items.
+1. Load files on the Snowflake trial account with `sql/11`, check the results on real data, and clear the
+   VERIFY items that are still open.
 2. Build the control-file checks (C11). They are the cheapest protection against a truncated file.
 3. Type members on Snowflake (C33), then generate the parity checks (C35).
 4. Add member history, so a redemption can count toward the country the member lived in at the time.

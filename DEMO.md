@@ -99,9 +99,10 @@ zone, and a wrong guess could pick the wrong latest record.
 > the rules read only the run's own rows. When the date moves, every member row is rewritten once a day,
 > which is millions of rows. The part I'd change first is the orphan count: it reads every redemption.
 
-**Say this before they ask:** none of it has run on Snowflake yet. The shared SQL is tested on DuckDB, and
-the README lists what to verify. The pipes, the tasks and member typing on Snowflake are designed, not
-built.
+**Say this before they ask:** on Snowflake, it has run only without input data. Every SQL file except the
+load (`sql/11`) ran on a trial account, but no file has been loaded there, so no result on real data has
+been checked. The shared SQL is tested on DuckDB, and the README lists what is still open. The pipes, the
+tasks and member typing on Snowflake are designed, not built.
 
 ## 9. The AI workspace (1 minute)
 

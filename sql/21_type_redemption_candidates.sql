@@ -12,8 +12,9 @@
 --   this run's control file.
 -- - Names are fully qualified, with no USE: it could commit the open transaction.
 --
--- VERIFY: not run on Snowflake yet. The demo's two feeds have no bad value, so also load the cases of
--- tests/test_redemption_candidates.py and tests/test_reader_json.py, and compare
+-- Ran on a Snowflake trial account, 2026-12-21: inside one transaction, with no input data.
+-- VERIFY: its results on real data. The demo's two feeds have no bad value, so also load the cases
+-- of tests/test_redemption_candidates.py and tests/test_reader_json.py, and compare
 -- staging.redemption_candidate and dq.dq_result with the local ones. Points to watch:
 -- - FLATTEN with OUTER => TRUE gives one row, with a NULL INDEX, for a NULL input too;
 -- - IS_INTEGER is FALSE for 12000.5. It may be TRUE for 12000.0, which the local typing refuses;

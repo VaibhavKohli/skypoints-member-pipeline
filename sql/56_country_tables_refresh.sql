@@ -6,7 +6,8 @@
 -- Runs in:     transaction 2, after sql/40
 -- Inputs:      control.run_context, core.member_current
 -- Outputs:     core.table_<country>, dq.dq_result (DQ-22)
--- VERIFY: not run on Snowflake yet. Run it on the trial account, inside a transaction (V-08).
+-- Ran on a Snowflake trial account, 2026-12-21: inside one transaction, with no input data.
+-- VERIFY: its results on real data, and EXECUTE IMMEDIATE FROM a stage (V-08).
 
 -- Australia: members who left the country, or the programme's data, leave its table.
 DELETE FROM core.table_australia

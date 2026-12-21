@@ -8,7 +8,8 @@
 -- The list holds the rules that are built. DQ-17, DQ-24, DQ-25 and DQ-26 are designed, not built
 -- (docs/dq_rules.md), so they are left out: a 0 would claim a check that never ran. The list covers
 -- both feeds, so a rule for the other feed's records counts 0: this run had none.
--- VERIFY: not run on Snowflake yet. Run it on the trial account, inside a transaction (V-08).
+-- Ran on a Snowflake trial account, 2026-12-21: inside one transaction, with no input data.
+-- VERIFY: its results on real data, and EXECUTE IMMEDIATE FROM a stage (V-08).
 
 DELETE FROM dq.dq_summary
 WHERE run_id = (SELECT run_id FROM control.run_context);

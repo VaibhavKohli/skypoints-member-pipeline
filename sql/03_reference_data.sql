@@ -6,7 +6,7 @@
 -- Runs in:     prepare
 -- Inputs:      seeds/
 -- Outputs:     ref.country, ref.country_alias, ref.allowed_value
--- VERIFY: not run on Snowflake yet. Run it twice: the second run must change nothing.
+-- Ran on a Snowflake trial account, 2026-12-21: twice, and the second run duplicated nothing.
 
 BEGIN TRANSACTION;
 

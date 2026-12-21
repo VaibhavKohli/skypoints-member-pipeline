@@ -343,7 +343,7 @@ and stops for review; and splitting planning from building keeps design decision
     - half an emoji in a partner name stopped the whole redemption feed, on every re-run, and one
       transaction in two files was settled by file name (T-098).
     - the Snowflake load file could land a file twice, and typed a repeated file again. This was found by
-      reading, and nothing has run there.
+      reading: nothing had run there yet.
   - **Claims in the AI's README and demo script that the code didn't back,** corrected after the last
     review: that every rule runs on every delivery, that a run touches only its own rows, that one view
     answers both reporting questions, and three of the "how to change it" notes.
@@ -359,6 +359,29 @@ and stops for review; and splitting planning from building keeps design decision
   - A script checked that every ticked case has a test, and every data issue at least one built test.
   - A clean clone from GitHub, on the owner's Windows PC with Python 3.13: `setup`, `check` (402 tests)
     and `demo` all passed at commit 883cc84.
-  - **Not verified:** nothing has run on a Snowflake account. The README lists the open VERIFY items.
+  - **On Snowflake,** by hand, on 2026-12-21. The second AI reviewer chose the checks and read the
+    results. The owner ran them on a trial account (Enterprise edition, on Azure), as ACCOUNTADMIN with an
+    X-Small warehouse. No AI ran anything there. Claude Code wrote this record from the owner's message,
+    and checked its counts against the SQL files and the seeds.
+    - **The DDL and the reference data, twice:** `sql/01`, `02`, `03`, `51` and `70` ran top to bottom in
+      one worksheet, and `sql/10` in another. After the second run, `information_schema.tables` listed 5
+      tables in `control`, 7 and the view in `core`, 3 in `dq`, 2 in `landing`, 3 in `ref` and 3 in
+      `staging`, and the reference tables held 5, 2 and 9 rows. So the second run duplicated nothing.
+    - **The transaction files, with no input data:** `sql/21`, `30`, `31`, `40`, `56`, `60`, `80` and `81`
+      ran unchanged, in that order, in one explicit transaction. Inside it, `dq.dq_summary` had 23 rows
+      and `dq.dq_result` none, and `CURRENT_TRANSACTION()` showed the transaction still open after the
+      last file. After `ROLLBACK`, `control.feed_state` and `dq.dq_summary` were empty again. So these
+      files run on Snowflake on empty tables, the country refresh included (V-11), and hold no DDL (V-10).
+    - **A mistake in that run:** the owner had inserted the `control.run_context` row twice, so `sql/40`
+      wrote two `control.feed_state` rows. It changes none of these conclusions.
+    - **Single statements:** V-04, V-05, V-06 and V-13 gave the results that `design.md` §24 expects.
+      `'2022-09-14'::DATE - '2022-06-15'::DATE` gave 91, the day arithmetic that `sql/31` and `sql/40`
+      use. `SYSDATE()` is `TIMESTAMP_NTZ(9)`; that it is UTC rests on Snowflake's documentation (V-09).
+    - **Failed statements:** Run All shows only the last statement's result, so the owner listed the
+      day's failures from `INFORMATION_SCHEMA.QUERY_HISTORY`. None came from these runs. The only ones
+      were typing mistakes in the owner's own ad hoc queries.
+    - **Not run:** `sql/11`, so no file has been loaded, and results on real data are still unchecked. The
+      parity checks (V-16) aren't built. V-08 stays open, because the files were pasted, not run with
+      `EXECUTE IMMEDIATE FROM` a stage. The README lists the open VERIFY items.
   - Before submitting, the owner read the run's final report, and the second AI reviewer reviewed the
     whole repo on GitHub, at ff3d465, against the brief. It found nothing blocking.

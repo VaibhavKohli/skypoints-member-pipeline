@@ -4,7 +4,8 @@
 -- Runs in:     setup, once
 -- Inputs:      the schemas of sql/01_setup.sql
 -- Outputs:     landing.inbox, landing.raw_line, landing.sha256_hex, landing.to_json
--- VERIFY: not run on Snowflake yet. See the note on each object.
+-- Ran on a Snowflake trial account, 2026-12-21: twice.
+-- VERIFY: no file has been loaded with these objects yet. See the note on each one.
 
 USE DATABASE skypoints;
 

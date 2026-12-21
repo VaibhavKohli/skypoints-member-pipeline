@@ -35,11 +35,16 @@ HEADER = """\
 
 """
 
-VERIFY_TWICE = (
-    "-- VERIFY: not run on Snowflake yet. Run it twice: the second run must change nothing."
+# What ran on a Snowflake trial account, and what is still to check there (docs/design.md §24).
+RAN_TWICE = (
+    "-- Ran on a Snowflake trial account, 2026-12-21: twice, and the second run duplicated nothing."
 )
-VERIFY_IN_TRANSACTION = (
-    "-- VERIFY: not run on Snowflake yet. Run it on the trial account, inside a transaction (V-08)."
+VERIFY_ROWS_KEPT = (
+    "-- VERIFY: run it again once the tables hold members. Every row must still be there."
+)
+RAN_IN_TRANSACTION = (
+    "-- Ran on a Snowflake trial account, 2026-12-21: inside one transaction, with no input data.\n"
+    "-- VERIFY: its results on real data, and EXECUTE IMMEDIATE FROM a stage (V-08)."
 )
 
 
@@ -53,7 +58,7 @@ def render_snowflake_files(sql_dir: Path, seeds_dir: Path) -> dict[str, str]:
             engines="Snowflake, DuckDB",
             runs_in="prepare",
             inputs="seeds/",
-            outputs="ref.country, ref.country_alias, ref.allowed_value\n" + VERIFY_TWICE,
+            outputs="ref.country, ref.country_alias, ref.allowed_value\n" + RAN_TWICE,
         )
         + render_reference_data(seeds_dir),
         "51_country_tables_ddl.sql": HEADER.format(
@@ -63,7 +68,7 @@ def render_snowflake_files(sql_dir: Path, seeds_dir: Path) -> dict[str, str]:
             engines="Snowflake; DuckDB through the translator (src/skypoints/db.py)",
             runs_in="prepare (DDL, so never inside a run's transactions)",
             inputs="seeds/country.csv",
-            outputs="core.table_<country>\n" + VERIFY_TWICE,
+            outputs=f"core.table_<country>\n{RAN_TWICE}\n{VERIFY_ROWS_KEPT}",
         )
         + render_country_ddl(sql_dir, seeds_dir),
         "56_country_tables_refresh.sql": HEADER.format(
@@ -73,7 +78,7 @@ def render_snowflake_files(sql_dir: Path, seeds_dir: Path) -> dict[str, str]:
             engines="Snowflake, DuckDB",
             runs_in="transaction 2, after sql/40",
             inputs="control.run_context, core.member_current",
-            outputs="core.table_<country>, dq.dq_result (DQ-22)\n" + VERIFY_IN_TRANSACTION,
+            outputs="core.table_<country>, dq.dq_result (DQ-22)\n" + RAN_IN_TRANSACTION,
         )
         + render_country_refresh(sql_dir, seeds_dir),
     }
