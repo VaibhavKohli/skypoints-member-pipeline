@@ -20,7 +20,8 @@ def read_tables(con: duckdb.DuckDBPyConnection, *, business_columns_only: bool =
     audit = "EXCLUDE (run_id, load_ts)" if business_columns_only else ""
     names = con.execute(
         "SELECT table_schema || '.' || table_name FROM information_schema.tables"
-        " WHERE table_schema IN ('landing', 'staging', 'core') OR table_name = 'quarantine'"
+        " WHERE table_type = 'BASE TABLE'"
+        " AND (table_schema IN ('landing', 'staging', 'core') OR table_name = 'quarantine')"
         " ORDER BY 1"
     ).fetchall()
     return {

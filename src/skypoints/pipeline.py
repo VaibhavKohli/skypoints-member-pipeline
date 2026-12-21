@@ -109,6 +109,7 @@ def prepare(con: duckdb.DuckDBPyConnection, sql_dir: Path, seeds_dir: Path) -> N
     create_tables(con, sql_dir)
     _check_for_abandoned_tables(con, read_countries(seeds_dir))
     con.execute(translate_ddl(render_country_ddl(sql_dir, seeds_dir)))
+    run_sql_file(con, "70_analytics_views.sql", sql_dir)
     con.execute(render_reference_data(seeds_dir))
 
 

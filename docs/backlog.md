@@ -532,7 +532,7 @@ Added by the section review:
 ### C29 · MVP · `feat(analytics): the redemption join view (T-073)`
 Files: `sql/70_analytics_views.sql` (`Runs in: prepare`: views are DDL),
 `tests/test_analytics_views.py`.
-- [ ] **T-073** Given deliveries 1 and 2 and feeds 1 and 2, when queried,
+- [x] **T-073** Given deliveries 1 and 2 and feeds 1 and 2, when queried,
   `core.v_redemption_member` shows RX10091 and RX10092 for `GLOBAL:223457` Elena, with country
   IND, `table_india` and tier PLT, and RX10092 `COMPLETED`. An orphan shows `is_orphan` true and
   no country.
