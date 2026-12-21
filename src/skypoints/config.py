@@ -159,6 +159,10 @@ def _build_source(source_id: str, source: dict[str, Any]) -> SourceConfig:
         raise ConfigError(f"{source_id}: country must be text")
     if not is_json and country is None and "country" not in mapped_from:
         raise ConfigError(f"{source_id}: no country, and no column maps to it")
+    if country is not None and "country" in mapped_from:  # the config's would hide the record's
+        raise ConfigError(
+            f"{source_id}: a country, and a column that maps to it: which one routes a record?"
+        )
 
     source_config = SourceConfig(
         source_id=source_id,

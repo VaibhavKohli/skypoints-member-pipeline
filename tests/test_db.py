@@ -46,6 +46,7 @@ def test_t028_given_the_snowflake_ddl_when_created_twice_then_every_table_has_it
         ("x VARIANT,", "x JSON,"),
         ("    x DATE,\n    CONSTRAINT pk_b PRIMARY KEY (x, y)\n);", "    x DATE\n);"),
         (")\nCOMMENT = 'raw; as received';", ");"),
+        (")\nCOMMENT = 'the source''s own name';", ");"),
     ],
 )
 def test_t028_given_a_snowflake_construct_when_translated_then_duckdb_can_run_it(

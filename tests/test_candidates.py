@@ -1,5 +1,6 @@
 """Typing: landing records to member candidates, with the parse rules' results."""
 
+import hashlib
 from datetime import date, datetime
 from pathlib import Path
 
@@ -7,10 +8,11 @@ import duckdb
 import pytest
 
 from skypoints.candidates import build_member_key, load_member_candidates, type_member
-from skypoints.config import ConfigError, FileFormat, KeyScope, SourceConfig
+from skypoints.config import ROOT, ConfigError, FileFormat, KeyScope, SourceConfig
 from skypoints.landing import land_delivery
 from skypoints.readers.records import RawRecord, Row
 from skypoints.rules import NULL_TOKEN, RECORD_FIELD_COUNT, Finding
+from skypoints.runlog import FileStatus, RunStatus, finish_run
 from support import DEMO_DELIVERIES, RUN_TS, SOURCES, new_database, write_delivery
 
 DELIVERY_1 = DEMO_DELIVERIES[0]
@@ -179,4 +181,43 @@ def test_t094_given_a_corrected_control_file_when_typed_then_its_values_win_over
     ]
     assert con.execute("SELECT extracted_at FROM staging.member_candidate").fetchall() == [
         (datetime(2022, 9, 13, 18, 0),)
+    ]
+
+
+def test_t095_given_a_skipped_or_rejected_file_when_typed_then_it_has_no_candidates(
+    tmp_path: Path,
+) -> None:
+    con = new_database()
+    usa = "ID,Name,TierCode,EnrollmentDate,FlightDate\n1,Sam,PLT,6152022,8202022\n"
+    loaded = write_delivery(tmp_path, "d1", {"USA.csv": ("USA", usa)})
+    run, files = land_delivery(con, loaded, SOURCES, RUN_TS, tmp_path)
+    finish_run(con, run, RunStatus.SUCCEEDED)
+    no_id = usa.replace("ID,", "Id,")
+    again = write_delivery(tmp_path, "d2", {"USA.csv": ("USA", usa), "USA2.csv": ("USA", no_id)})
+
+    run, files = land_delivery(con, again, SOURCES, RUN_TS, tmp_path)
+    for file in files:
+        load_member_candidates(con, run, file)
+
+    assert [file.status for file in files] == [FileStatus.SKIPPED, FileStatus.REJECTED]
+    assert con.execute("SELECT COUNT(*) FROM staging.member_candidate").fetchone() == (0,)
+
+
+def test_t095_given_delivery_1_when_typed_then_a_candidate_carries_its_whole_lineage(
+    typed: duckdb.DuckDBPyConnection,
+) -> None:
+    raw_record = "|D|Mateo|223459|20101012|20121013|GLD|Sam|NCR|PHIL|03051985|A"
+    path = "data/demo/members_20220913/members_20220913_brief.txt"
+
+    assert typed.execute(
+        "SELECT run_id, delivery_id, source_id, source_file, file_sha256, file_row_number,"
+        " raw_record, extracted_at, business_date, load_ts, record_hash, key_scope, member_id_raw,"
+        " member_id, tier_code, state, country_raw, active_member FROM staging.member_candidate"
+        " WHERE member_key = 'GLOBAL:223459'"
+    ).fetchall() == [
+        ("R0001", "members-20220913", "FLAT", path)
+        + (hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), 4, raw_record)
+        + (datetime(2022, 9, 13, 18, 0), date(2022, 9, 13), RUN_TS.replace(tzinfo=None))
+        + (hashlib.sha256(raw_record.encode()).hexdigest(), "GLOBAL", "223459", "223459")
+        + ("GLD", "NCR", "PHIL", "A")
     ]

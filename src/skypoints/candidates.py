@@ -16,7 +16,7 @@ from skypoints.parse import Parsed, parse_date, parse_text
 from skypoints.readers import split_records
 from skypoints.readers.records import RawRecord, Row
 from skypoints.rules import Finding
-from skypoints.runlog import LocatedFinding, Run, log_findings
+from skypoints.runlog import FileStatus, LocatedFinding, Run, log_findings
 
 # The column order of the insert below. Each field has a raw and a typed column.
 FIELDS = sorted(MEMBER_FIELDS)
@@ -28,7 +28,9 @@ class MemberCandidate:
 
     record: RawRecord
     member_key: str | None
-    values: Mapping[str, Parsed[str] | Parsed[date]]  # by canonical field; none if unreadable
+    values: Mapping[
+        str, Parsed[str] | Parsed[date]
+    ]  # by canonical field; no file values if unreadable
     findings: Sequence[Finding]
 
 
@@ -65,8 +67,13 @@ def type_member(source: SourceConfig, row: Row, *, date1904: bool) -> MemberCand
 
 
 def load_member_candidates(con: duckdb.DuckDBPyConnection, run: Run, file: InboxFile) -> None:
-    """Type a landed file's data records into staging.member_candidate."""
-    assert file.source is not None  # a file of an unknown source is rejected before typing
+    """Type a landed file's data records into staging.member_candidate.
+
+    A skipped file was typed by the run that loaded it, and a rejected one goes no further than
+    landing, so neither has candidates.
+    """
+    if file.status is not FileStatus.LOADED or file.source is None:
+        return
     candidates = [
         type_member(file.source, row, date1904=file.raw.date1904)
         for row in split_records(_read_landed(con, file), file.source.format).rows

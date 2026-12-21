@@ -299,6 +299,11 @@ Files: `src/skypoints/candidates.py`, `sql/02_tables.sql` (`staging.member_candi
   - DQ-10 × 4 (USA lines 2 and 3);
   - DQ-09 × 1 (AUS row 3, enrolment `2021-13-13`).
 
+Added by the section review:
+- [x] **T-095** Given a skipped or rejected file, when typed, then it has no candidates: typed again,
+  its members would be staged twice. Given two runs, when staged, then each record is there once, with
+  every value in its own column. A source config can't give a country and map a country column too.
+
 ### C16 · MVP · `feat(staging): derive Age and Stale_Member in shared SQL (T-037 to T-039)`
 Red commit first: `test(staging): the 90/91-day boundary, failing (T-037, red)`.
 

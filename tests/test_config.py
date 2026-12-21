@@ -288,6 +288,12 @@ MEMBER_COLUMNS = (
             "NZL: no country, and no column maps to it",
             id="no-country-at-all",
         ),
+        pytest.param(
+            NZL_SETTINGS,
+            MEMBER_COLUMNS + '\nCountry = { field = "country" }',
+            "NZL: a country, and a column that maps to it: which one routes a record?",
+            id="two-countries",
+        ),
     ],
 )
 def test_t092_given_a_config_that_would_misroute_when_loaded_then_config_error_says_why(
@@ -302,3 +308,13 @@ def test_t092_given_a_config_that_would_misroute_when_loaded_then_config_error_s
 def test_t092_given_a_file_that_is_not_toml_when_loaded_then_config_error(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match="not valid TOML"):
         load_nzl(tmp_path, MEMBER_COLUMNS + "\nID = 1")
+
+
+def test_t035_given_an_ambiguous_source_id_when_loaded_then_config_error(tmp_path: Path) -> None:
+    sources_toml = tmp_path / "sources.toml"
+    sources_toml.write_text(
+        f'["N:Z"]\n{NZL_SETTINGS}\n["N:Z".columns]\n{MEMBER_COLUMNS}\n', encoding="utf-8"
+    )
+
+    with pytest.raises(ConfigError, match="^N:Z: ':' separates"):
+        load_sources(sources_toml)

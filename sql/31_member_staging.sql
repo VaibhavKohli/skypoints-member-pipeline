@@ -11,6 +11,7 @@
 -- - Stale_Member: more than 90 days since the last flight (A9). NULL when the date is missing.
 -- - sql/40 derives both again at the feed's business date, by the same rules. The case tables in
 --   tests/cases/ (age.csv, stale.csv) run against both files, which keeps them in step.
+-- VERIFY: on the trial account, SELECT '2022-09-13'::DATE - '2022-06-15'::DATE gives the number 90.
 
 DELETE FROM dq.quarantine
 WHERE run_id = (SELECT run_id FROM control.run_context);
